@@ -54,6 +54,14 @@ On the inventory site, open the cart and choose **Proceed to checkout**. Enter a
 
 Submitted receipts appear in **Order requests**. Compare the receipt with the shop's GCash history, then mark it verified or request a replacement. The customer can see these updates on their private order page. Confirming checks stock and deducts it once. The owner books the Maxim rider and marks the order delivered after handoff. Earlier contact-only requests retain their original workflow.
 
+## Track repairs
+
+Open **Repair tickets** as the owner. Use **Create a customer or gunsmith account** to set up repair sign-in. At drop-off, select an existing customer account or enter the walk-in customer’s name. Assign a gunsmith during intake or from the saved ticket.
+
+Customers with a linked account can sign in and open **My repairs**. For a walk-in ticket, use **Copy tracking link** and share it privately. The assigned gunsmith signs in to **Assigned repairs**, enters the diagnosis and work performed, and updates the status. The owner marks the item picked up after handoff.
+
+During a repair, use **Record a shop part used** after taking a part from stock. OneDepot deducts the quantity and records a shop sale at the listed product price. The entries appear on the ticket and in the **Repair parts** column in Daily sales. Gunsmith compensation will be set separately once the store confirms its rates.
+
 ## Receive a supplier delivery
 
 Open **Restocking** and create a purchase order with an existing supplier and catalog products. Use **Copy order message** to paste the order into Messenger or Viber, or use **Print PO** to save a PDF and attach it. Select **Mark as sent** after sending it to the supplier. For each delivery, enter the good and damaged units that arrived. Good units update stock, damaged units appear in **Notes**, and outstanding units stay open for the next delivery. Each receipt is listed in **Delivery history** and links to its stock movements.

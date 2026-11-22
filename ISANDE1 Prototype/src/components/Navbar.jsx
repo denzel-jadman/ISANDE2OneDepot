@@ -3,6 +3,7 @@ import { useState } from "react";
 import NotificationBell from "./NotificationBell.jsx";
 import { clearDemoSession } from "../api.js";
 import { inventoryMode, lastOrderKey } from "../inventoryApi.js";
+import { useOwnerSession } from "../ownerSession.jsx";
 
 function storedUser() {
   const token = localStorage.getItem("onedepot_token");
@@ -17,19 +18,28 @@ function storedUser() {
 }
 
 export default function Navbar({ cartCount = 0 }) {
-  const [user, setUser] = useState(storedUser);
-  const lastOrder = inventoryMode && localStorage.getItem(lastOrderKey);
+  const [demoUser, setDemoUser] = useState(storedUser);
+  const { repairAccount, signOutRepair } = useOwnerSession();
+  const user = repairAccount ?? demoUser;
+  const [error, setError] = useState("");
+  const lastOrder = inventoryMode && user?.role !== "GUNSMITH" && localStorage.getItem(lastOrderKey);
   const navigate = useNavigate();
 
-  function handleLogout() {
+  async function handleLogout() {
+    try {
+      if (repairAccount) await signOutRepair();
+    } catch {
+      setError("Could not sign out. Try again.");
+      return;
+    }
     clearDemoSession();
-    setUser(null);
+    setDemoUser(null);
     navigate("/login");
   }
 
   return (
     <nav className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 sm:px-8 py-4 border-b border-panel">
-      <Link to={user?.role === "GUNSMITH" ? "/repairs" : "/"} className="font-heading text-2xl font-bold tracking-wide">
+      <Link to={user?.role === "GUNSMITH" ? repairAccount ? "/assigned-repairs" : "/repairs" : "/"} className="font-heading text-2xl font-bold tracking-wide">
         JUSTIN'S <span className="text-amber">HOBBY DEPOT</span>
       </Link>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-base font-semibold text-gray-300">
@@ -47,7 +57,10 @@ export default function Navbar({ cartCount = 0 }) {
         {!inventoryMode && user?.role === "CUSTOMER" && (
           <Link to="/orders" className="hover:text-amber transition-colors">My orders</Link>
         )}
-        <Link to="/repairs" className="hover:text-amber transition-colors">Repairs</Link>
+        <Link to={repairAccount ? repairAccount.role === "GUNSMITH" ? "/assigned-repairs" : "/my-repairs" : "/repairs"}
+          className="hover:text-amber transition-colors">
+          {repairAccount ? repairAccount.role === "GUNSMITH" ? "Assigned repairs" : "My repairs" : "Repairs"}
+        </Link>
         {user && (user.role === "OWNER" || user.role === "STAFF") && (
           <Link to="/dashboard" className="hover:text-amber transition-colors">Dashboard</Link>
         )}
@@ -59,17 +72,17 @@ export default function Navbar({ cartCount = 0 }) {
             Cart · {cartCount}
           </Link>
         )}
-        <NotificationBell user={user} />
+        <NotificationBell user={repairAccount ? null : user} />
 
         {user ? (
           <div className="flex items-center gap-5 pl-7 border-l border-gray-700">
             <span className="text-gray-300">{user.name}</span>
-            <Link
+            {!repairAccount && <Link
               to="/settings"
               className="text-gray-300 hover:text-amber transition-colors"
             >
               Settings
-            </Link>
+            </Link>}
             <button
               onClick={handleLogout}
               className="text-amber hover:text-amber/70 transition-colors font-semibold"
@@ -86,6 +99,7 @@ export default function Navbar({ cartCount = 0 }) {
           </Link>
         )}
       </div>
+      {error && <p role="alert" className="basis-full text-sm text-[#F6A59F]">{error}</p>}
     </nav>
   );
 }

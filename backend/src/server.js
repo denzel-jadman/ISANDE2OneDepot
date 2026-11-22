@@ -4,8 +4,15 @@ import { db } from "./db.js";
 import { createProduct, integer, problem, productInput, supplierInput } from "./inventory.js";
 import { inventoryImport } from "./inventoryImport.js";
 import { restocking } from "./restocking.js";
-import { listWalkInSales, recordWalkInSale } from "./walkInSales.js";
+import { listWalkInSales, recordRepairParts, recordWalkInSale } from "./walkInSales.js";
 import { dailySalesReport } from "./salesReport.js";
+import {
+  advanceRepairTicket, assignedRepairTickets, assignGunsmith, createRepairTicket,
+  listRepairTickets, myRepairTickets, repairStatus, updateAssignedRepair,
+} from "./repairTickets.js";
+import {
+  createRepairAccount, endRepairSession, getRepairSession, listRepairAccounts, requireRepairRole, startRepairSession,
+} from "./repairAccounts.js";
 import {
   checkoutSettings, completeCustomerRequest, confirmCustomerRequest, customerOrderStatus,
   listCustomerRequests, ownerPaymentProof, requestReplacementProof, reviewCustomerRequest,
@@ -55,6 +62,14 @@ api.post("/customer-requests", submitCustomerRequest);
 api.get("/checkout/settings", checkoutSettings);
 api.get("/checkout/status", customerOrderStatus);
 api.post("/checkout", startCustomerCheckout);
+api.get("/repairs/status", repairStatus);
+api.get("/repair-session", getRepairSession);
+api.post("/repair-session", startRepairSession);
+api.delete("/repair-session", endRepairSession);
+api.get("/my-repairs", requireRepairRole("CUSTOMER"), myRepairTickets);
+api.get("/assigned-repairs", requireRepairRole("GUNSMITH"), assignedRepairTickets);
+api.patch("/assigned-repairs/:id/advance", requireRepairRole("GUNSMITH"), updateAssignedRepair);
+api.post("/assigned-repairs/:id/parts", requireRepairRole("GUNSMITH"), recordRepairParts);
 
 api.post("/session", (req, res) => {
   const { email, password } = req.body ?? {};
@@ -64,7 +79,7 @@ api.post("/session", (req, res) => {
 
   const expiration = String(Date.now() + sessionLifetime);
   res.cookie(sessionCookie, `${expiration}.${sign(expiration)}`, { ...cookieOptions, maxAge: sessionLifetime });
-  res.sendStatus(204);
+  endRepairSession(req, res);
 });
 
 api.delete("/session", (_req, res) => {
@@ -85,6 +100,12 @@ api.get("/customer-requests", listCustomerRequests);
 api.get("/walk-in-sales", listWalkInSales);
 api.post("/walk-in-sales", recordWalkInSale);
 api.get("/reports/daily-sales", dailySalesReport);
+api.get("/repairs", listRepairTickets);
+api.post("/repairs", createRepairTicket);
+api.patch("/repairs/:id/advance", advanceRepairTicket);
+api.patch("/repairs/:id/gunsmith", assignGunsmith);
+api.get("/repair-accounts", listRepairAccounts);
+api.post("/repair-accounts", createRepairAccount);
 api.get("/customer-requests/:id/proof", ownerPaymentProof);
 api.patch("/customer-requests/:id/request-proof", requestReplacementProof);
 api.patch("/customer-requests/:id/review", reviewCustomerRequest);

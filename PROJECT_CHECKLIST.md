@@ -6,6 +6,10 @@ Updated November 17, 2026. Checked items are implemented or completed. The notes
 
 - [x] Set up the local Express API, MySQL database, Prisma schema and migrations, and owner sign-in.
 - [x] Build product and supplier management with stock adjustments, movement history, and CSV import with a preview.
+- [x] Add low-stock and out-of-stock filters in Products with a shortcut to Restocking.
+- [x] Connect customer repair tracking to MySQL, with owner intake and private status links.
+- [x] Link repair tickets to customer accounts at intake and let assigned gunsmiths record diagnosis, work performed, and progress. The owner records pickup.
+- [x] Let the assigned gunsmith record parts used, with automatic stock deductions and a separate repair parts total in Daily sales.
 - [x] Connect the storefront to inventory so it displays product photos, prices, and availability from the database.
 - [x] Prepare and import a first batch of Facebook catalog items locally using draft prices and a placeholder supplier.
 - [x] Build supplier purchase orders and receiving, including partial deliveries and records for missing or damaged stock.
@@ -27,6 +31,9 @@ Updated November 17, 2026. Checked items are implemented or completed. The notes
 
 ## Next up
 
+- [x] Confirm the gunsmith’s base pay of ₱700 per repaired unit.
+- [ ] Confirm how complexity affects the ₱700 base rate and when the store records or pays the gunsmith’s compensation.
+
 - [ ] Get redacted examples of a supplier delivery and a completed online order to check the receiving and delivery workflows.
 - [ ] Copy the approved photos into the app, prepare the final CSV with matching photo paths, and preview before importing. Update any products already in OneDepot by SKU to avoid duplicate entries.
 - [ ] Check the imported catalog for missing images, incorrect prices, and stock discrepancies. Record a sample walk-in sale and complete a sample online order to confirm both update the same stock.
@@ -34,7 +41,7 @@ Updated November 17, 2026. Checked items are implemented or completed. The notes
 ## Before store use
 
 - [ ] Confirm the store’s GCash recipient and delivery fee rules before switching checkout out of demo mode.
-- [ ] Confirm whether repairs, waitlists, and any reports beyond daily sales are required for this release. Connect any required workflows to the database and test them before release.
+- [ ] Confirm which repair features beyond status tracking, waitlists, and reports beyond daily sales are required for this release. Connect any required workflows to the database and test them before release.
 - [ ] Decide where the store will run OneDepot, then set up the database, owner access, and backups for that environment.
 - [ ] Have the owner try product updates, receiving, walk-in sales, and online order verification. Record feedback, resolve blockers, and agree on which open transactions to carry over at launch.
 

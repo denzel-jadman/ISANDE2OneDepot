@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Navbar from "../components/Navbar.jsx";
 import InventoryImport from "../components/InventoryImport.jsx";
 import InventoryNavbar from "../components/InventoryNavbar.jsx";
@@ -9,6 +9,7 @@ import { categoryGroups } from "../constants/categories.js";
 
 const api = inventoryMode ? inventoryApi : demoApi;
 const emptyProduct = { sku: "", name: "", category: "", price: "", quantity: "", lowStockAt: "", supplierId: "" };
+const isLowStock = (product) => product.quantity > 0 && product.quantity <= product.lowStockAt;
 
 function WaitlistView({ entries, loading }) {
   const requestedProducts = new Set(entries.map((entry) => entry.productId)).size;
@@ -39,6 +40,9 @@ export default function ProductManagement() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const stockFilter = inventoryMode ? params.get("stock") : null;
 
   useEffect(() => {
     if (inventoryMode) {
@@ -175,11 +179,17 @@ export default function ProductManagement() {
     setError("");
   }
 
-  const filteredProducts = products.filter(
-    (p) =>
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      p.sku.toLowerCase().includes(search.toLowerCase())
-  );
+  const searchTerm = search.trim().toLowerCase();
+  const outOfStock = products.filter((product) => product.quantity === 0);
+  const lowStock = products.filter(isLowStock);
+  const stockGroups = [
+    { value: null, label: "All products", items: products },
+    { value: "low", label: "Low stock", items: lowStock },
+    { value: "out", label: "Out of stock", items: outOfStock },
+  ];
+  const selectedStockGroup = stockGroups.find(({ value }) => value === stockFilter) ?? stockGroups[0];
+  const filteredProducts = selectedStockGroup.items.filter((product) =>
+    product.name.toLowerCase().includes(searchTerm) || product.sku.toLowerCase().includes(searchTerm));
 
   return (
     <div className="min-h-screen">
@@ -335,8 +345,28 @@ export default function ProductManagement() {
         )}
 
         <div className={`${activeView === "products" ? "" : "hidden"} bg-panel rounded-card border border-gray-700 overflow-hidden`}>
+          {inventoryMode && <div className="flex flex-wrap items-center gap-2 border-b border-gray-700 px-6 py-3">
+            <div role="group" aria-label="Filter by stock" className="flex flex-wrap gap-2">
+              {stockGroups.map(({ value, label, items }) => (
+                <button key={label} type="button" aria-pressed={selectedStockGroup.value === value}
+                  onClick={() => setParams((current) => {
+                    const next = new URLSearchParams(current);
+                    if (value) next.set("stock", value);
+                    else next.delete("stock");
+                    return next;
+                  }, { replace: true, state })}
+                  className={`min-h-11 rounded-card border px-3 text-sm font-semibold ${selectedStockGroup.value === value
+                    ? "border-amber text-amber" : "border-gray-700 text-gray-200"}`}>
+                  {label}{loading ? "" : ` (${items.length})`}
+                </button>
+              ))}
+            </div>
+            <Link to="/restocking" state={{ backTo: "/products" }}
+              className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-amber underline">Open restocking</Link>
+          </div>}
           <div className="px-6 py-4 border-b border-gray-700">
             <input
+              aria-label="Search by name or SKU"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by name or SKU..."
@@ -348,7 +378,9 @@ export default function ProductManagement() {
             <div className="px-6 py-8 text-center text-gray-400">Loading products...</div>
           ) : filteredProducts.length === 0 ? (
             <div className="px-6 py-8 text-center text-gray-400">
-              {search ? "No products found" : "No products yet. Add one to get started!"}
+              {searchTerm ? "No matching products in this view."
+                : selectedStockGroup.value ? `No ${selectedStockGroup.label.toLowerCase()} products.`
+                  : "No products yet. Add one to get started!"}
             </div>
           ) : (
             <div className="overflow-x-auto">

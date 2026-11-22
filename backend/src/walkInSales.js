@@ -12,13 +12,21 @@ function saleSummary({ id, createdAt, items }) {
 export async function listWalkInSales(req, res) {
   const before = req.query.before === undefined ? undefined : integer(Number(req.query.before), "Sale", 1);
   const rows = await db.walkInSale.findMany({
-    where: before === undefined ? {} : { id: { lt: before } },
+    where: { repairTicketId: null, ...(before === undefined ? {} : { id: { lt: before } }) },
     orderBy: { id: "desc" }, take: pageSize + 1, include,
   });
   res.json({ sales: rows.slice(0, pageSize).map(saleSummary), next: rows.length > pageSize ? rows[pageSize - 1].id : null });
 }
 
 export async function recordWalkInSale(req, res) {
+  return recordStockSale(req, res);
+}
+
+export async function recordRepairParts(req, res) {
+  return recordStockSale(req, res, integer(Number(req.params.id), "Repair ticket", 1));
+}
+
+async function recordStockSale(req, res, repairTicketId = null) {
   const { requestId, items } = req.body ?? {};
   if (typeof requestId !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(requestId)) {
     throw problem(400, "The sale reference is missing. Start a new sale and try again.");
@@ -40,7 +48,20 @@ export async function recordWalkInSale(req, res) {
 
   try {
     const sale = await db.$transaction(async (tx) => {
-      const sale = await tx.walkInSale.create({ data: { requestId, requestHash } });
+      if (repairTicketId) {
+        const assigned = await tx.repairTicket.findUnique({
+          where: { id: repairTicketId, gunsmithId: req.repairAccount.id }, select: { id: true },
+        });
+        if (!assigned) throw problem(404, "Assigned repair ticket not found.");
+      }
+      const sale = await tx.walkInSale.create({ data: { requestId, requestHash, repairTicketId } });
+      if (repairTicketId) {
+        const locked = await tx.repairTicket.updateMany({
+          where: { id: repairTicketId, gunsmithId: req.repairAccount.id, status: "IN_REPAIR" },
+          data: { updatedAt: new Date() },
+        });
+        if (!locked.count) throw problem(409, "Parts can only be recorded during an assigned repair.", "REPAIR_CHANGED");
+      }
       const savedItems = [];
       for (const { productId, quantity, price } of lines) {
         const updated = await tx.product.updateMany({
@@ -63,7 +84,9 @@ export async function recordWalkInSale(req, res) {
         const saved = await tx.walkInSaleItem.create({
           data: {
             saleId: sale.id, productId, name: current.name, sku: current.sku, price: current.price, quantity,
-            movement: { create: { productId, kind: "WALK_IN_SALE", delta: -quantity, quantityAfter: current.quantity } },
+            movement: { create: {
+              productId, kind: repairTicketId ? "REPAIR_PART_SALE" : "WALK_IN_SALE", delta: -quantity, quantityAfter: current.quantity,
+            } },
           },
         });
         savedItems.push(saved);
@@ -73,8 +96,11 @@ export async function recordWalkInSale(req, res) {
     res.status(201).json(saleSummary(sale));
   } catch (error) {
     if (error.code === "P2002") {
-      const saved = await db.walkInSale.findUnique({ where: { requestId }, include });
-      if (saved?.requestHash === requestHash) return res.json(saleSummary(saved));
+      const saved = await db.walkInSale.findUnique({
+        where: { requestId }, include: { ...include, repairTicket: { select: { gunsmithId: true } } },
+      });
+      if (saved?.requestHash === requestHash && saved.repairTicketId === repairTicketId
+        && (!repairTicketId || saved.repairTicket?.gunsmithId === req.repairAccount.id)) return res.json(saleSummary(saved));
       if (saved) throw problem(409, "This sale reference is already used. Open Sales history to check the saved sale.");
     }
     if (error.code === "P2034") throw problem(409, "Stock is being updated. Try recording the same sale again.");

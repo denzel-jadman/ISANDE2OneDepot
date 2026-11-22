@@ -1,0 +1,8 @@
+-- AlterTable
+ALTER TABLE `StockMovement` MODIFY `kind` ENUM('OPENING', 'ADJUSTMENT', 'RESTOCK', 'ORDER_CONFIRMED', 'WALK_IN_SALE', 'REPAIR_PART_SALE') NOT NULL;
+
+-- AlterTable
+ALTER TABLE `WalkInSale` ADD COLUMN `repairTicketId` INTEGER NULL;
+
+-- AddForeignKey
+ALTER TABLE `WalkInSale` ADD CONSTRAINT `WalkInSale_repairTicketId_fkey` FOREIGN KEY (`repairTicketId`) REFERENCES `RepairTicket`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;

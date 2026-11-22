@@ -62,6 +62,7 @@ enum StockMovementKind {
   RESTOCK
   ORDER_CONFIRMED
   WALK_IN_SALE
+  REPAIR_PART_SALE
 }
 
 model PurchaseOrder {
@@ -181,12 +182,53 @@ model CustomerOrderRequestItem {
   @@unique([orderRequestId, productId])
 }
 
+model RepairTicket {
+  id           Int            @id @default(autoincrement())
+  trackingKey  String         @unique @db.VarChar(36)
+  customerName String         @db.VarChar(160)
+  item         String         @db.VarChar(160)
+  issue        String         @db.VarChar(1000)
+  status       RepairStatus   @default(RECEIVED)
+  updatedAt    DateTime       @updatedAt
+  customerId   Int?
+  customer     RepairAccount? @relation("CustomerRepairs", fields: [customerId], references: [id], onDelete: Restrict)
+  gunsmithId   Int?
+  gunsmith     RepairAccount? @relation("AssignedRepairs", fields: [gunsmithId], references: [id], onDelete: Restrict)
+  diagnosis    String?        @db.VarChar(1000)
+  workDone     String?        @db.VarChar(1000)
+  partSales    WalkInSale[]
+}
+
+model RepairAccount {
+  id              Int            @id @default(autoincrement())
+  name            String         @db.VarChar(160)
+  email           String         @unique @db.VarChar(254)
+  role            RepairRole
+  passwordHash    String         @db.VarChar(128)
+  customerTickets RepairTicket[] @relation("CustomerRepairs")
+  assignedTickets RepairTicket[] @relation("AssignedRepairs")
+}
+
+enum RepairRole {
+  CUSTOMER
+  GUNSMITH
+}
+
+enum RepairStatus {
+  RECEIVED
+  IN_REPAIR
+  READY_FOR_PICKUP
+  PICKED_UP
+}
+
 model WalkInSale {
-  id          Int              @id @default(autoincrement())
-  requestId   String           @unique @db.VarChar(36)
-  requestHash String           @db.Char(64)
-  createdAt   DateTime         @default(now())
-  items       WalkInSaleItem[]
+  id             Int              @id @default(autoincrement())
+  requestId      String           @unique @db.VarChar(36)
+  requestHash    String           @db.Char(64)
+  createdAt      DateTime         @default(now())
+  items          WalkInSaleItem[]
+  repairTicketId Int?
+  repairTicket   RepairTicket?    @relation(fields: [repairTicketId], references: [id], onDelete: Restrict)
 }
 
 model WalkInSaleItem {

@@ -10,6 +10,7 @@ export function useOwnerSession() {
 
 export function OwnerSessionProvider({ children }) {
   const [status, setStatus] = useState(inventoryMode ? "checking" : "signed-out");
+  const [repairAccount, setRepairAccount] = useState(null);
 
   useEffect(() => {
     if (!inventoryMode) return;
@@ -17,17 +18,20 @@ export function OwnerSessionProvider({ children }) {
     const interceptor = inventoryApi.interceptors.response.use(undefined, (error) => {
       const { url, method } = error.config ?? {};
       if (error.response?.status === 401 && !(url === "/session" && method === "post")) {
-        setStatus("signed-out");
+        if (/^\/(repair-session|my-repairs|assigned-repairs)(\/|$)/.test(url ?? "")) setRepairAccount(null);
+        else setStatus("signed-out");
       }
       return Promise.reject(error);
     });
-    inventoryApi.get("/session", { signal: check.signal })
-      .then((response) => {
-        if (!check.signal.aborted) setStatus(response.status === 204 ? "signed-in" : "unavailable");
-      })
-      .catch((error) => {
-        if (!check.signal.aborted) setStatus(error.response?.status === 401 ? "signed-out" : "unavailable");
-      });
+    Promise.allSettled([
+      inventoryApi.get("/session", { signal: check.signal }),
+      inventoryApi.get("/repair-session", { signal: check.signal }),
+    ]).then(([owner, repair]) => {
+      if (check.signal.aborted) return;
+      setStatus(owner.status === "fulfilled" && owner.value.status === 204 ? "signed-in"
+        : owner.reason?.response?.status === 401 ? "signed-out" : "unavailable");
+      if (repair.status === "fulfilled") setRepairAccount(repair.value.data.account);
+    });
     return () => {
       check.abort();
       inventoryApi.interceptors.response.eject(interceptor);
@@ -39,6 +43,7 @@ export function OwnerSessionProvider({ children }) {
       const result = await inventoryApi.post("/session", credentials);
       if (result.status !== 204) throw new Error("Owner sign-in is unavailable.");
       clearDemoSession();
+      setRepairAccount(null);
       setStatus("signed-in");
       return true;
     } catch (error) {
@@ -52,5 +57,16 @@ export function OwnerSessionProvider({ children }) {
     setStatus("signed-out");
   }
 
-  return <OwnerSession.Provider value={{ status, signIn, signOut }}>{children}</OwnerSession.Provider>;
+  async function signInRepair(credentials) {
+    const { data } = await inventoryApi.post("/repair-session", credentials);
+    clearDemoSession();
+    setRepairAccount(data.account);
+  }
+
+  async function signOutRepair() {
+    await inventoryApi.delete("/repair-session");
+    setRepairAccount(null);
+  }
+
+  return <OwnerSession.Provider value={{ status, signIn, signOut, repairAccount, signInRepair, signOutRepair }}>{children}</OwnerSession.Provider>;
 }

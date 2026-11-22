@@ -23,11 +23,12 @@ export async function dailySalesReport(req, res) {
 
   const rows = await db.$queryRaw`
     SELECT DATE_FORMAT(DATE_ADD(s.createdAt, INTERVAL 8 HOUR), '%Y-%m-%d') AS day,
-      'walkIn' AS channel, COUNT(DISTINCT s.id) AS transactions, SUM(i.price * i.quantity) AS amount
+      IF(s.repairTicketId IS NULL, 'walkIn', 'repairParts') AS channel,
+      COUNT(DISTINCT s.id) AS transactions, SUM(i.price * i.quantity) AS amount
     FROM WalkInSale s
     JOIN WalkInSaleItem i ON i.saleId = s.id
     WHERE s.createdAt >= ${start} AND s.createdAt < ${end}
-    GROUP BY day
+    GROUP BY day, channel
     UNION ALL
     SELECT DATE_FORMAT(DATE_ADD(o.completedAt, INTERVAL 8 HOUR), '%Y-%m-%d') AS day,
       'online' AS channel, COUNT(DISTINCT o.id) AS transactions, SUM(i.price * i.quantity) AS amount
@@ -42,6 +43,7 @@ export async function dailySalesReport(req, res) {
     const date = new Date(start.getTime() + (offset + 1) * dayMs).toISOString().slice(0, 10);
     byDay.set(date, {
       date, walkIn: { transactions: 0, amount: "0.00" }, online: { transactions: 0, amount: "0.00" },
+      repairParts: { transactions: 0, amount: "0.00" },
     });
   }
   for (const { day, channel, transactions, amount } of rows) {

@@ -1,0 +1,419 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import InventoryNavbar from "../components/InventoryNavbar.jsx";
+import Navbar from "../components/Navbar.jsx";
+import RepairParts, { RecordedRepairParts } from "../components/RepairParts.jsx";
+import { inventoryApi } from "../inventoryApi.js";
+
+const labels = {
+  RECEIVED: "Received by the shop",
+  IN_REPAIR: "Repair in progress",
+  READY_FOR_PICKUP: "Ready for pickup",
+  PICKED_UP: "Picked up",
+};
+const actions = {
+  RECEIVED: "Start repair",
+  IN_REPAIR: "Mark ready for pickup",
+  READY_FOR_PICKUP: "Mark picked up",
+};
+const blank = { customerName: "", item: "", issue: "", customerId: "", gunsmithId: "" };
+const button = "inline-flex min-h-11 items-center rounded-card bg-amber px-4 font-semibold text-gunmetal disabled:opacity-50";
+const input = "mt-1 w-full rounded-card border border-gray-700 bg-gunmetal p-3";
+const panel = "space-y-3 rounded-card border border-gray-700 bg-panel p-5";
+const ticketNumber = (id) => `SVC-${String(id).padStart(4, "0")}`;
+
+export function CustomerRepairTracking({ trackingKey }) {
+  const [ticket, setTicket] = useState(null);
+  const [error, setError] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const [loading, setLoading] = useState(Boolean(trackingKey));
+
+  useEffect(() => {
+    if (!trackingKey) return;
+    const controller = new AbortController();
+    inventoryApi.get("/repairs/status", { headers: { "X-Repair-Key": trackingKey }, signal: controller.signal })
+      .then(({ data }) => {
+        if (!controller.signal.aborted) setTicket(data);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) setError(err.response?.data?.error ?? "Could not load the repair. Try refreshing.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [trackingKey, refresh]);
+
+  return (
+    <>
+      <Navbar />
+      <main className="mx-auto max-w-xl space-y-4 px-5 py-7">
+        <h1 className="font-heading text-3xl">Repairs</h1>
+        {!trackingKey && <p className={panel}>
+          Bring your item to the shop for repair. When the shop creates your ticket, ask for a private tracking link to check its status here.
+        </p>}
+        {ticket && <section className={panel}>
+          <p className="text-sm text-gray-300">{ticketNumber(ticket.id)}</p>
+          <h2 className="break-words font-heading text-xl">{ticket.item}</h2>
+          <p role="status" className="font-semibold text-amber">{labels[ticket.status]}</p>
+          <p className="text-sm text-gray-300">Updated {new Date(ticket.updatedAt).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}</p>
+        </section>}
+        {error && <p role="alert" className="text-[#F6A59F]">{error}</p>}
+        {loading && <p role="status">Checking repair status…</p>}
+        {trackingKey && <button type="button" className={button} disabled={loading} onClick={() => {
+          setError("");
+          setLoading(true);
+          setRefresh((value) => value + 1);
+        }}>Refresh status</button>}
+      </main>
+    </>
+  );
+}
+
+function AccountOptions({ accounts }) {
+  return accounts.map(({ id, name, email }) => <option key={id} value={id}>{name} ({email})</option>);
+}
+
+function CreateRepairAccount({ onCreated, open, setOpen }) {
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (saving.current) return;
+    const form = event.currentTarget;
+    saving.current = true;
+    setBusy(true);
+    setError("");
+    setStatus("");
+    try {
+      const { data } = await inventoryApi.post("/repair-accounts", Object.fromEntries(new FormData(form)));
+      onCreated(data);
+      form.reset();
+      setStatus(`Account created for ${data.name}.`);
+    } catch (err) {
+      setError(err.response?.data?.error ?? "Could not create the account. Refresh tickets and check the account list.");
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  }
+
+  return <details className={panel} open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary className="cursor-pointer font-semibold">Create a customer or gunsmith account</summary>
+    <form className="space-y-3" onSubmit={submit}>
+      <fieldset disabled={busy} className="space-y-3">
+        <label className="block font-semibold">Account type
+          <select name="role" className={input}><option value="CUSTOMER">Customer</option><option value="GUNSMITH">Gunsmith</option></select>
+        </label>
+        <label className="block font-semibold">Account name
+          <input id="repair-account-name" name="name" required maxLength={160} className={input} />
+        </label>
+        <label className="block font-semibold">Email address
+          <input name="email" type="email" required maxLength={254} autoComplete="off" className={input} />
+        </label>
+        <label className="block font-semibold">Password (at least 12 characters)
+          <input name="password" type="password" required minLength={12} maxLength={128} autoComplete="new-password" className={input} />
+        </label>
+        <p className="text-sm text-gray-300">Let the account holder enter their own password if they are present.</p>
+        <button className={button}>Create account</button>
+      </fieldset>
+      {error && <p role="alert" className="text-[#F6A59F]">{error}</p>}
+      {status && <p role="status">{status}</p>}
+    </form>
+  </details>;
+}
+
+function RepairCard({ ticket, gunsmiths, busy, advance, assign }) {
+  const link = new URL(`/repairs#${ticket.trackingKey}`, window.location.origin).href;
+  const [copied, setCopied] = useState(false);
+  const linkInput = useRef(null);
+  const [gunsmith, setGunsmith] = useState(String(ticket.gunsmithId ?? ""));
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+    } catch {
+      linkInput.current?.focus();
+      linkInput.current?.select();
+    }
+  }
+
+  return <article className={panel}>
+    <p className="text-sm text-gray-300">{ticketNumber(ticket.id)} · {ticket.customerName}</p>
+    <h2 className="break-words font-heading text-xl">{ticket.item}</h2>
+    <p className="whitespace-pre-wrap break-words">{ticket.issue}</p>
+    <p className="font-semibold text-amber">{labels[ticket.status]}</p>
+    {ticket.customer && <p>Linked account: {ticket.customer.email}</p>}
+    {ticket.gunsmith && <p>Assigned gunsmith: {ticket.gunsmith.name}</p>}
+    {ticket.diagnosis && <p className="whitespace-pre-wrap break-words">Diagnosis: {ticket.diagnosis}</p>}
+    {ticket.workDone && <p className="whitespace-pre-wrap break-words">Work performed: {ticket.workDone}</p>}
+    <RecordedRepairParts sales={ticket.partSales} />
+    {!ticket.customerId && <label className="block text-sm font-semibold">
+      Private customer link
+      <input readOnly ref={linkInput} value={link} className={input} onFocus={(event) => event.target.select()} />
+    </label>}
+    <div className="flex flex-wrap gap-3">
+      {!ticket.customerId && <button type="button" className="min-h-11 rounded-card border border-gray-700 px-4" onClick={copy}>
+        Copy tracking link
+      </button>}
+      {!ticket.customerId && <Link to={`/repairs#${ticket.trackingKey}`} className="inline-flex min-h-11 items-center text-amber underline">Open customer view</Link>}
+      {actions[ticket.status] && <button type="button" className={button} disabled={busy}
+        onClick={() => advance(ticket)}>{actions[ticket.status]}</button>}
+    </div>
+    {!!gunsmiths.length && ["RECEIVED", "IN_REPAIR"].includes(ticket.status) && <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
+      event.preventDefault();
+      assign(ticket, Number(gunsmith));
+    }}>
+      <label className="block text-sm font-semibold">Gunsmith for this ticket
+        <select className={input} value={gunsmith} onChange={(event) => setGunsmith(event.target.value)}>
+          <option value="">Select gunsmith</option><AccountOptions accounts={gunsmiths} />
+        </select>
+      </label>
+      <button className={button} disabled={busy || !gunsmith || Number(gunsmith) === ticket.gunsmithId}>Assign gunsmith</button>
+    </form>}
+    {copied && <p role="status">Private link copied.</p>}
+  </article>;
+}
+
+export function OwnerRepairTickets() {
+  const [tickets, setTickets] = useState(null);
+  const [showAccountForm, setShowAccountForm] = useState(false);
+  const [accounts, setAccounts] = useState([]);
+  const [form, setForm] = useState(blank);
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const pending = useRef(null);
+  const saving = useRef(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      inventoryApi.get("/repairs", { signal: controller.signal }),
+      inventoryApi.get("/repair-accounts", { signal: controller.signal }),
+    ]).then(([ticketResponse, accountResponse]) => {
+        if (!controller.signal.aborted) {
+          setTickets(ticketResponse.data);
+          setAccounts(accountResponse.data);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError("Could not load repair tickets. Refresh the list to try again.");
+      });
+    return () => controller.abort();
+  }, [refresh]);
+
+  async function save(method, path, data, message) {
+    if (saving.current) return false;
+    saving.current = true;
+    setBusy(true);
+    setError("");
+    setStatus("");
+    try {
+      const response = await inventoryApi[method](path, data);
+      const ticket = response.data;
+      setTickets((previous) => method === "post" && !previous.some(({ id }) => id === ticket.id)
+        ? [ticket, ...previous] : previous.map((item) => item.id === ticket.id ? ticket : item));
+      setStatus(message);
+      return true;
+    } catch (err) {
+      setError(err.response?.data?.error ?? "Could not confirm the update. Try the same action again.");
+      return false;
+    } finally {
+      setBusy(false);
+      saving.current = false;
+    }
+  }
+
+  async function create(event) {
+    event.preventDefault();
+    const details = Object.fromEntries(Object.entries(form).map(([name, value]) => [name, value.trim()]));
+    if ((!details.customerId && !details.customerName) || !details.item || !details.issue) {
+      setError("Enter the customer name, item, and reported issue.");
+      return;
+    }
+    const contents = JSON.stringify(details);
+    if (pending.current?.contents !== contents) pending.current = { contents, trackingKey: crypto.randomUUID() };
+    const data = {
+      ...details, trackingKey: pending.current.trackingKey,
+      customerId: details.customerId ? Number(details.customerId) : null,
+      gunsmithId: details.gunsmithId ? Number(details.gunsmithId) : null,
+    };
+    if (await save("post", "/repairs", data, details.customerId
+      ? "Ticket created. The customer can see it under My repairs."
+      : "Ticket created. Share the private link with the customer.")) {
+      pending.current = null;
+      setForm(blank);
+    }
+  }
+
+  const customers = accounts.filter(({ role }) => role === "CUSTOMER");
+  const gunsmiths = accounts.filter(({ role }) => role === "GUNSMITH");
+
+  return (
+    <>
+      <InventoryNavbar />
+      <main className="mx-auto max-w-3xl space-y-4 px-5 py-7">
+        <h1 className="font-heading text-3xl">Repair tickets</h1>
+        <p className="text-gray-300">Create a ticket at drop-off. Link a customer account or share a private tracking link for a walk-in.</p>
+        {tickets && <CreateRepairAccount open={showAccountForm} setOpen={setShowAccountForm} onCreated={(account) => {
+          setAccounts((current) => [...current, account]);
+          setForm((current) => account.role === "CUSTOMER"
+            ? { ...current, customerId: String(account.id) }
+            : { ...current, gunsmithId: String(account.id) });
+        }} />}
+        <form className={panel} onSubmit={create}>
+          <h2 className="font-heading text-xl">New repair ticket</h2>
+          <fieldset disabled={busy || !tickets} className="space-y-3">
+            <label className="block font-semibold">Customer account
+              <select className={input} value={form.customerId}
+                onChange={(event) => setForm({ ...form, customerId: event.target.value })}>
+                <option value="">Walk-in without an account</option><AccountOptions accounts={customers} />
+              </select>
+            </label>
+            {!form.customerId && <button type="button" className="min-h-11 text-amber underline"
+              onClick={() => {
+                setShowAccountForm(true);
+                requestAnimationFrame(() => document.getElementById("repair-account-name")?.focus());
+              }}>Create an account for this customer</button>}
+            {!form.customerId && <label className="block font-semibold">Customer name
+              <input required maxLength={160} className={input} value={form.customerName}
+                onChange={(event) => setForm({ ...form, customerName: event.target.value })} />
+            </label>}
+            <label className="block font-semibold">Assign a gunsmith (optional)
+              <select className={input} value={form.gunsmithId}
+                onChange={(event) => setForm({ ...form, gunsmithId: event.target.value })}>
+                <option value="">Assign later</option><AccountOptions accounts={gunsmiths} />
+              </select>
+            </label>
+            <label className="block font-semibold">Item
+              <input required maxLength={160} className={input} value={form.item}
+                onChange={(event) => setForm({ ...form, item: event.target.value })} />
+            </label>
+            <label className="block font-semibold">Reported issue
+              <textarea required maxLength={1000} rows={3} className={input} value={form.issue}
+                onChange={(event) => setForm({ ...form, issue: event.target.value })} />
+            </label>
+            <button className={button}>{busy ? "Saving…" : "Create ticket"}</button>
+          </fieldset>
+        </form>
+        {error && <p role="alert" className="text-[#F6A59F]">{error}</p>}
+        {status && <p role="status">{status}</p>}
+        {!tickets && !error && <p role="status">Loading repair tickets…</p>}
+        <button type="button" disabled={busy || (!tickets && !error)} className="min-h-11 rounded-card border border-gray-700 px-4" onClick={() => {
+          setError("");
+          setTickets(null);
+          setRefresh((value) => value + 1);
+        }}>Refresh tickets</button>
+        {tickets?.length === 0 && <p>No repair tickets yet.</p>}
+        {tickets?.map((ticket) => <RepairCard key={ticket.id} ticket={ticket} gunsmiths={gunsmiths} busy={busy}
+          assign={(current, gunsmithId) => save("patch", `/repairs/${current.id}/gunsmith`, { gunsmithId }, "Gunsmith assigned.")}
+          advance={(current) => save("patch", `/repairs/${current.id}/advance`, { status: current.status }, "Repair status updated.")} />)}
+      </main>
+    </>
+  );
+}
+
+function AssignedRepairCard({ ticket, busy, save, recordParts, onPartBusyChange }) {
+  const [diagnosis, setDiagnosis] = useState(ticket.diagnosis ?? "");
+  const [workDone, setWorkDone] = useState(ticket.workDone ?? "");
+  const editable = ticket.status === "RECEIVED" || ticket.status === "IN_REPAIR";
+  return <article className={panel}>
+    <p className="text-sm text-gray-300">{ticketNumber(ticket.id)}</p>
+    <h2 className="break-words font-heading text-xl">{ticket.item}</h2>
+    <p className="font-semibold text-amber">{labels[ticket.status]}</p>
+    <p className="whitespace-pre-wrap break-words">{ticket.issue}</p>
+    {editable ? <form className="space-y-3" onSubmit={(event) => {
+      event.preventDefault();
+      save(ticket, { status: ticket.status, diagnosis, workDone });
+    }}>
+      <fieldset disabled={busy} className="space-y-3">
+        <label className="block font-semibold">Diagnosis
+          <textarea rows={2} maxLength={1000} className={input} value={diagnosis}
+            onChange={(event) => setDiagnosis(event.target.value)} />
+        </label>
+        <label className="block font-semibold">Work performed
+          <textarea rows={2} maxLength={1000} className={input} value={workDone}
+            onChange={(event) => setWorkDone(event.target.value)} />
+        </label>
+        <button className={button}>{actions[ticket.status]}</button>
+      </fieldset>
+    </form> : <>
+      {ticket.diagnosis && <p className="whitespace-pre-wrap break-words">Diagnosis: {ticket.diagnosis}</p>}
+      {ticket.workDone && <p className="whitespace-pre-wrap break-words">Work performed: {ticket.workDone}</p>}
+    </>}
+    <RecordedRepairParts sales={ticket.partSales} />
+    <RepairParts ticket={ticket} disabled={busy} onRecorded={(sale) => recordParts(ticket.id, sale)} onBusyChange={onPartBusyChange} />
+  </article>;
+}
+
+export function AccountRepairs({ gunsmith = false }) {
+  const title = gunsmith ? "Assigned repairs" : "My repairs";
+  const endpoint = gunsmith ? "/assigned-repairs" : "/my-repairs";
+  const [tickets, setTickets] = useState(null);
+  const [error, setError] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [recordingPart, setRecordingPart] = useState(false);
+  const saving = useRef(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    inventoryApi.get(endpoint, { signal: controller.signal })
+      .then(({ data }) => {
+        if (!controller.signal.aborted) setTickets(data);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) setError(err.response?.data?.error ?? "Could not load repairs.");
+      });
+    return () => controller.abort();
+  }, [endpoint, refresh]);
+
+  async function save(ticket, details) {
+    if (saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await inventoryApi.patch(`${endpoint}/${ticket.id}/advance`, details);
+      setTickets((previous) => previous.map((entry) => entry.id === data.id ? data : entry));
+    } catch (err) {
+      setError(err.response?.data?.error ?? "Could not confirm the update. Try again.");
+    } finally {
+      setBusy(false);
+      saving.current = false;
+    }
+  }
+
+  return <>
+    <Navbar />
+    <main className="mx-auto max-w-3xl space-y-4 px-5 py-7">
+      <h1 className="font-heading text-3xl">{title}</h1>
+      <button type="button" className={button} disabled={busy || recordingPart || (!tickets && !error)} onClick={() => {
+        setTickets(null);
+        setError("");
+        setRefresh((value) => value + 1);
+      }}>Refresh repairs</button>
+      {error && <p role="alert" className="text-[#F6A59F]">{error}</p>}
+      {!tickets && !error && <p role="status">Loading repairs…</p>}
+      {tickets?.length === 0 && <p>{gunsmith ? "No repairs assigned to you." : "No repairs linked to your account yet."}</p>}
+      {tickets?.map((ticket) => gunsmith
+        ? <AssignedRepairCard key={ticket.id} ticket={ticket} busy={busy || recordingPart} save={save}
+          onPartBusyChange={setRecordingPart}
+          recordParts={(id, sale) => setTickets((current) => current.map((entry) =>
+            entry.id === id && !entry.partSales.some((existing) => existing.id === sale.id)
+              ? { ...entry, partSales: [sale, ...entry.partSales] } : entry))} />
+        : <article key={ticket.id} className={panel}>
+          <p className="text-sm text-gray-300">{ticketNumber(ticket.id)}</p>
+          <h2 className="break-words font-heading text-xl">{ticket.item}</h2>
+          <p className="font-semibold text-amber">{labels[ticket.status]}</p>
+          <p className="text-sm text-gray-300">Updated {new Date(ticket.updatedAt).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}</p>
+        </article>)}
+    </main>
+  </>;
+}

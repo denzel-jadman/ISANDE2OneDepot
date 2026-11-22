@@ -61,17 +61,18 @@ export default function DailySalesReport() {
         {error && <p role="alert" className="text-[#F6A59F]">{error}</p>}
         {!days && !error && <p role="status">Loading sales…</p>}
         {days && <div className="overflow-x-auto rounded-card bg-panel">
-          <table className="w-full min-w-[28rem] text-left">
+          <table className="w-full min-w-[36rem] text-left">
             <caption className="sr-only">Daily sales by channel</caption>
             <thead className="bg-gunmetal">
               <tr>
                 <th scope="col" className="p-3">Date</th>
                 <th scope="col" className="p-3">Walk-in sales</th>
                 <th scope="col" className="p-3">Completed online orders</th>
+                <th scope="col" className="p-3">Repair parts</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-700">
-              {days.map(({ date, walkIn, online }) => <tr key={date}>
+              {days.map(({ date, walkIn, online, repairParts }) => <tr key={date}>
                 <th scope="row" className="p-3 font-medium">{dayLabel.format(new Date(date + "T00:00:00+08:00"))}</th>
                 <td className="p-3">
                   <p>{money.format(walkIn.amount)}</p>
@@ -80,6 +81,10 @@ export default function DailySalesReport() {
                 <td className="p-3">
                   <p>{money.format(online.amount)}</p>
                   <p className="text-sm text-gray-300">{online.transactions} {online.transactions === 1 ? "order" : "orders"}</p>
+                </td>
+                <td className="p-3">
+                  <p>{money.format(repairParts.amount)}</p>
+                  <p className="text-sm text-gray-300">{repairParts.transactions} {repairParts.transactions === 1 ? "entry" : "entries"}</p>
                 </td>
               </tr>)}
             </tbody>

@@ -16,6 +16,7 @@ import ProductManagement from "./pages/ProductManagement.jsx";
 import Settings from "./pages/Settings.jsx";
 import MyOrders from "./pages/MyOrders.jsx";
 import Repairs from "./pages/Repairs.jsx";
+import { AccountRepairs, CustomerRepairTracking, OwnerRepairTickets } from "./pages/RepairTracking.jsx";
 import Customers from "./pages/Customers.jsx";
 import Reports from "./pages/Reports.jsx";
 import DailySalesReport from "./pages/DailySalesReport.jsx";
@@ -50,7 +51,7 @@ function OwnerRoute({ children }) {
 }
 
 function AppRoutes() {
-  const { status } = useOwnerSession();
+  const { status, repairAccount } = useOwnerSession();
   const { hash } = useLocation();
   if (status === "checking") {
     return <p role="status" className="p-6 text-base text-gray-200">Opening OneDepot…</p>;
@@ -68,8 +69,16 @@ function AppRoutes() {
       {inventoryMode && <Route path="/order-requests" element={<OwnerRoute><OrderRequests /></OwnerRoute>} />}
       {inventoryMode && <Route path="/walk-in-sales" element={<OwnerRoute><WalkInSales /></OwnerRoute>} />}
       <Route path="/dashboard" element={<Dashboard />} />
-      <Route path="/repairs/:id" element={<ServiceTicket />} />
-      <Route path="/repairs" element={<Repairs />} />
+      <Route path="/repairs/:id" element={inventoryMode ? <Navigate to="/repairs" replace /> : <ServiceTicket />} />
+      <Route path="/repairs" element={inventoryMode
+        ? !hash && repairAccount?.role === "CUSTOMER" ? <Navigate to="/my-repairs" replace />
+          : <CustomerRepairTracking key={hash} trackingKey={hash.slice(1)} />
+        : <Repairs />} />
+      {inventoryMode && <Route path="/my-repairs" element={repairAccount?.role === "CUSTOMER"
+        ? <AccountRepairs key={repairAccount.id} /> : <Navigate to="/login" replace />} />}
+      {inventoryMode && <Route path="/assigned-repairs" element={repairAccount?.role === "GUNSMITH"
+        ? <AccountRepairs key={repairAccount.id} gunsmith /> : <Navigate to="/login" replace />} />}
+      {inventoryMode && <Route path="/repair-tickets" element={<OwnerRoute><OwnerRepairTickets /></OwnerRoute>} />}
       <Route path="/customers" element={<Customers />} />
       <Route path="/reports" element={inventoryMode ? <OwnerRoute><DailySalesReport /></OwnerRoute> : <Reports />} />
       <Route path="/restocking" element={<OwnerRoute><Restocking /></OwnerRoute>} />

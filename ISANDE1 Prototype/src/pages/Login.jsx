@@ -21,10 +21,11 @@ export default function Login() {
   const inFlight = useRef(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { status, signIn } = useOwnerSession();
-  const returnTo = ["/products", "/restocking", "/order-requests"].includes(location.state?.returnTo) ? location.state.returnTo : "/";
+  const { status, signIn, repairAccount, signInRepair } = useOwnerSession();
+  const returnTo = ["/products", "/restocking", "/order-requests", "/walk-in-sales", "/reports", "/repair-tickets"].includes(location.state?.returnTo) ? location.state.returnTo : "/";
 
   if (status === "signed-in") return <Navigate to={returnTo} replace state={{ backTo: "/" }} />;
+  if (inventoryMode && repairAccount) return <Navigate to={repairAccount.role === "GUNSMITH" ? "/assigned-repairs" : "/my-repairs"} replace />;
 
   const nameError = registering && !form.name.trim() ? "Enter your name." : "";
   const email = form.email.trim();
@@ -58,14 +59,11 @@ export default function Login() {
     inFlight.current = true;
     setBusy(true);
     setChecked(false);
-    let ownerServiceUnavailable = false;
     try {
-      if (inventoryMode && !registering) {
-        try {
-          if (await signIn({ email, password: form.password })) return;
-        } catch {
-          ownerServiceUnavailable = true;
-        }
+      if (inventoryMode) {
+        const credentials = { email, password: form.password };
+        if (!await signIn(credentials)) await signInRepair(credentials);
+        return;
       }
       const endpoint = registering ? "/auth/register" : "/auth/login";
       const { data } = await api.post(endpoint, { ...form, email, shopOnly: inventoryMode });
@@ -74,9 +72,9 @@ export default function Login() {
     } catch (err) {
       const message = registering
         ? err.response?.data?.error ?? "Could not create your account. Please try again."
-        : ownerServiceUnavailable
-          ? "The owner sign-in service is unavailable. Please try again in a moment."
-          : "We couldn’t sign you in. Check your email and password and try again.";
+        : err.response?.status === 401
+          ? "We couldn’t sign you in. Check your email and password and try again."
+          : "Sign-in is unavailable. Please try again in a moment.";
       setError(message);
     } finally {
       inFlight.current = false;
@@ -128,10 +126,11 @@ export default function Login() {
           </fieldset>
         </form>
 
+        {inventoryMode ? <p className="mt-3 text-sm text-gray-300">For a repair account, ask the shop at drop-off.</p> : (
         <button type="button" disabled={busy} onClick={() => switchMode(!registering)}
           className="mt-3 inline-flex min-h-11 items-center text-base text-amber underline disabled:opacity-60">
           {registering ? "Back to sign in" : "Create a customer account"}
-        </button>
+        </button>)}
       </div>
     </main>
   );

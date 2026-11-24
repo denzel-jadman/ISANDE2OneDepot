@@ -4,6 +4,8 @@ import InventoryNavbar from "../components/InventoryNavbar.jsx";
 import Navbar from "../components/Navbar.jsx";
 import RepairParts, { RecordedRepairParts } from "../components/RepairParts.jsx";
 import { inventoryApi } from "../inventoryApi.js";
+import RepairBilling, { CustomerBill, paymentState } from "../components/RepairBilling.jsx";
+import { useOwnerSession } from "../ownerSession.jsx";
 
 const labels = {
   RECEIVED: "Received by the shop",
@@ -16,7 +18,7 @@ const actions = {
   IN_REPAIR: "Mark ready for pickup",
   READY_FOR_PICKUP: "Mark picked up",
 };
-const blank = { customerName: "", item: "", issue: "", customerId: "", gunsmithId: "" };
+const blank = { jobType: "REPAIR", customerName: "", item: "", issue: "", customerId: "", gunsmithId: "" };
 const button = "inline-flex min-h-11 items-center rounded-card bg-amber px-4 font-semibold text-gunmetal disabled:opacity-50";
 const input = "mt-1 w-full rounded-card border border-gray-700 bg-gunmetal p-3";
 const panel = "space-y-3 rounded-card border border-gray-700 bg-panel p-5";
@@ -52,10 +54,12 @@ export function CustomerRepairTracking({ trackingKey }) {
         {!trackingKey && <p className={panel}>
           Bring your item to the shop for repair. When the shop creates your ticket, ask for a private tracking link to check its status here.
         </p>}
+        {!trackingKey && <Link to="/login" className={button}>Sign in or create an account</Link>}
         {ticket && <section className={panel}>
           <p className="text-sm text-gray-300">{ticketNumber(ticket.id)}</p>
           <h2 className="break-words font-heading text-xl">{ticket.item}</h2>
           <p role="status" className="font-semibold text-amber">{labels[ticket.status]}</p>
+          <CustomerBill ticket={ticket} />
           <p className="text-sm text-gray-300">Updated {new Date(ticket.updatedAt).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}</p>
         </section>}
         {error && <p role="alert" className="text-[#F6A59F]">{error}</p>}
@@ -74,7 +78,7 @@ function AccountOptions({ accounts }) {
   return accounts.map(({ id, name, email }) => <option key={id} value={id}>{name} ({email})</option>);
 }
 
-function CreateRepairAccount({ onCreated, open, setOpen }) {
+function CreateRepairAccount({ onCreated, open, setOpen, staff = false }) {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -102,11 +106,11 @@ function CreateRepairAccount({ onCreated, open, setOpen }) {
   }
 
   return <details className={panel} open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-    <summary className="cursor-pointer font-semibold">Create a customer or gunsmith account</summary>
+    <summary className="cursor-pointer font-semibold">{staff ? "Create a customer account" : "Create a customer or gunsmith account"}</summary>
     <form className="space-y-3" onSubmit={submit}>
       <fieldset disabled={busy} className="space-y-3">
         <label className="block font-semibold">Account type
-          <select name="role" className={input}><option value="CUSTOMER">Customer</option><option value="GUNSMITH">Gunsmith</option></select>
+          <select name="role" className={input}><option value="CUSTOMER">Customer</option>{!staff && <option value="GUNSMITH">Gunsmith</option>}</select>
         </label>
         <label className="block font-semibold">Account name
           <input id="repair-account-name" name="name" required maxLength={160} className={input} />
@@ -126,7 +130,7 @@ function CreateRepairAccount({ onCreated, open, setOpen }) {
   </details>;
 }
 
-function RepairCard({ ticket, gunsmiths, busy, advance, assign }) {
+function RepairCard({ ticket, gunsmiths, busy, advance, assign, save, staff = false }) {
   const link = new URL(`/repairs#${ticket.trackingKey}`, window.location.origin).href;
   const [copied, setCopied] = useState(false);
   const linkInput = useRef(null);
@@ -147,11 +151,12 @@ function RepairCard({ ticket, gunsmiths, busy, advance, assign }) {
     <h2 className="break-words font-heading text-xl">{ticket.item}</h2>
     <p className="whitespace-pre-wrap break-words">{ticket.issue}</p>
     <p className="font-semibold text-amber">{labels[ticket.status]}</p>
-    {ticket.customer && <p>Linked account: {ticket.customer.email}</p>}
+    {ticket.customer && <p>Linked account: {ticket.customer.email} · <Link className="inline-flex min-h-11 items-center text-amber underline" to={`/service-history?customer=${ticket.customerId}`}>View service history</Link></p>}
     {ticket.gunsmith && <p>Assigned gunsmith: {ticket.gunsmith.name}</p>}
     {ticket.diagnosis && <p className="whitespace-pre-wrap break-words">Diagnosis: {ticket.diagnosis}</p>}
     {ticket.workDone && <p className="whitespace-pre-wrap break-words">Work performed: {ticket.workDone}</p>}
     <RecordedRepairParts sales={ticket.partSales} />
+    <RepairBilling key={ticket.billingVersion} ticket={ticket} staff={staff} busy={busy} save={save} />
     {!ticket.customerId && <label className="block text-sm font-semibold">
       Private customer link
       <input readOnly ref={linkInput} value={link} className={input} onFocus={(event) => event.target.select()} />
@@ -161,10 +166,10 @@ function RepairCard({ ticket, gunsmiths, busy, advance, assign }) {
         Copy tracking link
       </button>}
       {!ticket.customerId && <Link to={`/repairs#${ticket.trackingKey}`} className="inline-flex min-h-11 items-center text-amber underline">Open customer view</Link>}
-      {actions[ticket.status] && <button type="button" className={button} disabled={busy}
+      {(!staff || ticket.status === "READY_FOR_PICKUP") && actions[ticket.status] && <button type="button" className={button} disabled={busy || (ticket.status === "READY_FOR_PICKUP" && !paymentState(ticket).fullyPaid)}
         onClick={() => advance(ticket)}>{actions[ticket.status]}</button>}
     </div>
-    {!!gunsmiths.length && ["RECEIVED", "IN_REPAIR"].includes(ticket.status) && <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
+    {!staff && !!gunsmiths.length && ["RECEIVED", "IN_REPAIR"].includes(ticket.status) && <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
       event.preventDefault();
       assign(ticket, Number(gunsmith));
     }}>
@@ -180,6 +185,8 @@ function RepairCard({ ticket, gunsmiths, busy, advance, assign }) {
 }
 
 export function OwnerRepairTickets() {
+  const { inventoryAccount } = useOwnerSession();
+  const staff = inventoryAccount?.role === "STAFF";
   const [tickets, setTickets] = useState(null);
   const [showAccountForm, setShowAccountForm] = useState(false);
   const [accounts, setAccounts] = useState([]);
@@ -190,6 +197,8 @@ export function OwnerRepairTickets() {
   const [refresh, setRefresh] = useState(0);
   const pending = useRef(null);
   const saving = useRef(false);
+  const [queueFilter, setQueueFilter] = useState("active");
+  const [queueSearch, setQueueSearch] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -208,7 +217,7 @@ export function OwnerRepairTickets() {
     return () => controller.abort();
   }, [refresh]);
 
-  async function save(method, path, data, message) {
+  async function save(method, path, data, message, onFailure) {
     if (saving.current) return false;
     saving.current = true;
     setBusy(true);
@@ -222,6 +231,7 @@ export function OwnerRepairTickets() {
       setStatus(message);
       return true;
     } catch (err) {
+      onFailure?.(err.response?.status);
       setError(err.response?.data?.error ?? "Could not confirm the update. Try the same action again.");
       return false;
     } finally {
@@ -254,14 +264,21 @@ export function OwnerRepairTickets() {
 
   const customers = accounts.filter(({ role }) => role === "CUSTOMER");
   const gunsmiths = accounts.filter(({ role }) => role === "GUNSMITH");
+  const search = queueSearch.trim().toLowerCase();
+  const queued = tickets?.filter((ticket) => {
+    const matches = queueFilter === "all" || (queueFilter === "active" ? ticket.status !== "PICKED_UP"
+      : queueFilter === "unassigned" ? ticket.status === "RECEIVED" && !ticket.gunsmithId : ticket.status === queueFilter);
+    return matches && `${ticket.customerName} ${ticket.item} ${ticket.customer?.email ?? ""} SVC-${String(ticket.id).padStart(4, "0")}`.toLowerCase().includes(search);
+  }).sort((a, b) => queueFilter === "PICKED_UP" || queueFilter === "all" ? b.id - a.id : a.id - b.id);
 
   return (
     <>
       <InventoryNavbar />
       <main className="mx-auto max-w-3xl space-y-4 px-5 py-7">
         <h1 className="font-heading text-3xl">Repair tickets</h1>
-        <p className="text-gray-300">Create a ticket at drop-off. Link a customer account or share a private tracking link for a walk-in.</p>
-        {tickets && <CreateRepairAccount open={showAccountForm} setOpen={setShowAccountForm} onCreated={(account) => {
+        <p className="text-gray-300">Create a ticket when the customer drops off a unit. The owner contacts and assigns an available gunsmith. No appointment slot is required.</p>
+        <Link to="/service-history" className="inline-flex min-h-11 items-center text-amber underline">View customer service history</Link>
+        {tickets && <CreateRepairAccount staff={staff} open={showAccountForm} setOpen={setShowAccountForm} onCreated={(account) => {
           setAccounts((current) => [...current, account]);
           setForm((current) => account.role === "CUSTOMER"
             ? { ...current, customerId: String(account.id) }
@@ -270,6 +287,7 @@ export function OwnerRepairTickets() {
         <form className={panel} onSubmit={create}>
           <h2 className="font-heading text-xl">New repair ticket</h2>
           <fieldset disabled={busy || !tickets} className="space-y-3">
+            <label className="block font-semibold">Service type<select className={input} value={form.jobType} onChange={(e) => setForm({ ...form, jobType: e.target.value })}><option value="REPAIR">Repair</option><option value="UPGRADE">Upgrade</option><option value="BUILD">Build a unit</option></select></label>
             <label className="block font-semibold">Customer account
               <select className={input} value={form.customerId}
                 onChange={(event) => setForm({ ...form, customerId: event.target.value })}>
@@ -285,12 +303,13 @@ export function OwnerRepairTickets() {
               <input required maxLength={160} className={input} value={form.customerName}
                 onChange={(event) => setForm({ ...form, customerName: event.target.value })} />
             </label>}
-            <label className="block font-semibold">Assign a gunsmith (optional)
+            {!staff && <label className="block font-semibold">Assign a gunsmith (optional)
               <select className={input} value={form.gunsmithId}
                 onChange={(event) => setForm({ ...form, gunsmithId: event.target.value })}>
                 <option value="">Assign later</option><AccountOptions accounts={gunsmiths} />
               </select>
-            </label>
+            </label>}
+            {staff && <p className="text-sm text-gray-300">The owner will assign a gunsmith after intake.</p>}
             <label className="block font-semibold">Item
               <input required maxLength={160} className={input} value={form.item}
                 onChange={(event) => setForm({ ...form, item: event.target.value })} />
@@ -310,8 +329,18 @@ export function OwnerRepairTickets() {
           setTickets(null);
           setRefresh((value) => value + 1);
         }}>Refresh tickets</button>
+        <section className="space-y-3 rounded-card border border-gray-700 bg-panel p-4" aria-label="Repair queue">
+          <h2 className="font-heading text-2xl">Repair queue</h2>
+          <p className="text-sm text-gray-300">Active jobs are shown oldest ticket first. Builds still require their downpayment before work starts.</p>
+          <label className="block font-semibold">Show jobs<select aria-label="Show jobs" className={input} value={queueFilter} onChange={(e) => setQueueFilter(e.target.value)}>
+            <option value="active">Active jobs</option><option value="unassigned">Waiting for gunsmith assignment</option><option value="RECEIVED">Waiting to start</option><option value="IN_REPAIR">Work in progress</option><option value="READY_FOR_PICKUP">Work complete / awaiting pickup</option><option value="PICKED_UP">Picked up</option><option value="all">All jobs</option>
+          </select></label>
+          <label className="block font-semibold">Search repair queue<input className={input} value={queueSearch} onChange={(e) => setQueueSearch(e.target.value)} placeholder="Customer, email, item, or ticket number" /></label>
+          {tickets && <p role="status">{queued.length} matching {queued.length === 1 ? "job" : "jobs"}</p>}
+        </section>
         {tickets?.length === 0 && <p>No repair tickets yet.</p>}
-        {tickets?.map((ticket) => <RepairCard key={ticket.id} ticket={ticket} gunsmiths={gunsmiths} busy={busy}
+        {tickets?.length > 0 && !queued.length && <p>No jobs match this view.</p>}
+        {queued?.map((ticket) => <RepairCard save={save} staff={staff} key={ticket.id} ticket={ticket} gunsmiths={gunsmiths} busy={busy}
           assign={(current, gunsmithId) => save("patch", `/repairs/${current.id}/gunsmith`, { gunsmithId }, "Gunsmith assigned.")}
           advance={(current) => save("patch", `/repairs/${current.id}/advance`, { status: current.status }, "Repair status updated.")} />)}
       </main>
@@ -394,6 +423,7 @@ export function AccountRepairs({ gunsmith = false }) {
     <Navbar />
     <main className="mx-auto max-w-3xl space-y-4 px-5 py-7">
       <h1 className="font-heading text-3xl">{title}</h1>
+      {!gunsmith && <p className="text-gray-300">At repair drop-off, give the shop the email address you used to create your account so they can link your ticket.</p>}
       <button type="button" className={button} disabled={busy || recordingPart || (!tickets && !error)} onClick={() => {
         setTickets(null);
         setError("");
@@ -412,6 +442,7 @@ export function AccountRepairs({ gunsmith = false }) {
           <p className="text-sm text-gray-300">{ticketNumber(ticket.id)}</p>
           <h2 className="break-words font-heading text-xl">{ticket.item}</h2>
           <p className="font-semibold text-amber">{labels[ticket.status]}</p>
+          <CustomerBill ticket={ticket} />
           <p className="text-sm text-gray-300">Updated {new Date(ticket.updatedAt).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}</p>
         </article>)}
     </main>

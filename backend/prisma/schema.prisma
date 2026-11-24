@@ -27,15 +27,28 @@ model Product {
   restockNotes       RestockNote[]
   customerOrderItems CustomerOrderRequestItem[]
   walkInSaleItems    WalkInSaleItem[]
+  availableSuppliers SupplierProduct[]
 }
 
 model Supplier {
-  id             Int             @id @default(autoincrement())
-  name           String          @unique @db.VarChar(160)
-  email          String?         @db.VarChar(254)
-  phone          String?         @db.VarChar(40)
-  products       Product[]
-  purchaseOrders PurchaseOrder[]
+  id                Int               @id @default(autoincrement())
+  name              String            @unique @db.VarChar(160)
+  email             String?           @db.VarChar(254)
+  phone             String?           @db.VarChar(40)
+  products          Product[]
+  purchaseOrders    PurchaseOrder[]
+  catalogConfigured Boolean           @default(false)
+  catalog           SupplierProduct[]
+}
+
+model SupplierProduct {
+  supplierId Int
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  productId  Int
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@id([supplierId, productId])
+  @@index([productId])
 }
 
 model StockMovement {
@@ -157,6 +170,7 @@ model CustomerOrderRequest {
   reviewedAt            DateTime?
   confirmedAt           DateTime?
   completedAt           DateTime?
+  driverLink            String?                    @db.VarChar(2048)
   deliveryAddress       String?                    @db.VarChar(500)
   deliveryFee           Decimal?                   @db.Decimal(12, 2)
   demoPayment           Boolean                    @default(false)
@@ -183,20 +197,50 @@ model CustomerOrderRequestItem {
 }
 
 model RepairTicket {
-  id           Int            @id @default(autoincrement())
-  trackingKey  String         @unique @db.VarChar(36)
-  customerName String         @db.VarChar(160)
-  item         String         @db.VarChar(160)
-  issue        String         @db.VarChar(1000)
-  status       RepairStatus   @default(RECEIVED)
-  updatedAt    DateTime       @updatedAt
-  customerId   Int?
-  customer     RepairAccount? @relation("CustomerRepairs", fields: [customerId], references: [id], onDelete: Restrict)
-  gunsmithId   Int?
-  gunsmith     RepairAccount? @relation("AssignedRepairs", fields: [gunsmithId], references: [id], onDelete: Restrict)
-  diagnosis    String?        @db.VarChar(1000)
-  workDone     String?        @db.VarChar(1000)
-  partSales    WalkInSale[]
+  id             Int             @id @default(autoincrement())
+  trackingKey    String          @unique @db.VarChar(36)
+  customerName   String          @db.VarChar(160)
+  item           String          @db.VarChar(160)
+  issue          String          @db.VarChar(1000)
+  status         RepairStatus    @default(RECEIVED)
+  updatedAt      DateTime        @updatedAt
+  customerId     Int?
+  customer       RepairAccount?  @relation("CustomerRepairs", fields: [customerId], references: [id], onDelete: Restrict)
+  gunsmithId     Int?
+  gunsmith       RepairAccount?  @relation("AssignedRepairs", fields: [gunsmithId], references: [id], onDelete: Restrict)
+  diagnosis      String?         @db.VarChar(1000)
+  workDone       String?         @db.VarChar(1000)
+  partSales      WalkInSale[]
+  jobType        RepairJobType   @default(REPAIR)
+  serviceFee     Decimal         @default(700) @db.Decimal(12, 2)
+  quoteTotal     Decimal?        @db.Decimal(12, 2)
+  approvedTotal  Decimal?        @db.Decimal(12, 2)
+  billApprovedAt DateTime?
+  billingVersion Int             @default(0)
+  payments       RepairPayment[]
+}
+
+enum RepairJobType {
+  REPAIR
+  UPGRADE
+  BUILD
+}
+
+model RepairPayment {
+  id         Int                 @id @default(autoincrement())
+  ticketId   Int
+  ticket     RepairTicket        @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  requestId  String              @unique @db.VarChar(36)
+  amount     Decimal             @db.Decimal(12, 2)
+  method     RepairPaymentMethod
+  reference  String?             @db.VarChar(120)
+  recordedBy String              @db.VarChar(254)
+  createdAt  DateTime            @default(now())
+}
+
+enum RepairPaymentMethod {
+  CASH
+  GCASH
 }
 
 model RepairAccount {
@@ -204,6 +248,7 @@ model RepairAccount {
   name            String         @db.VarChar(160)
   email           String         @unique @db.VarChar(254)
   role            RepairRole
+  active          Boolean        @default(true)
   passwordHash    String         @db.VarChar(128)
   customerTickets RepairTicket[] @relation("CustomerRepairs")
   assignedTickets RepairTicket[] @relation("AssignedRepairs")
@@ -212,6 +257,7 @@ model RepairAccount {
 enum RepairRole {
   CUSTOMER
   GUNSMITH
+  STAFF
 }
 
 enum RepairStatus {

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import api from "../api.js";
 import BackLink from "../components/BackLink.jsx";
-import { inventoryMode } from "../inventoryApi.js";
+import { inventoryApi, inventoryMode } from "../inventoryApi.js";
 import { useOwnerSession } from "../ownerSession.jsx";
 
 const control = "mt-1 w-full rounded-card border border-gray-700 bg-gunmetal px-3 py-2.5 text-base";
@@ -13,7 +13,7 @@ function LoginFieldError({ id, children }) {
 
 export default function Login() {
   const [registering, setRegistering] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "", confirmPassword: "" });
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -22,7 +22,7 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { status, signIn, repairAccount, signInRepair } = useOwnerSession();
-  const returnTo = ["/products", "/restocking", "/order-requests", "/walk-in-sales", "/reports", "/repair-tickets"].includes(location.state?.returnTo) ? location.state.returnTo : "/";
+  const returnTo = ["/products", "/restocking", "/order-requests", "/walk-in-sales", "/reports", "/repair-tickets", "/service-history"].includes(location.state?.returnTo) ? location.state.returnTo : "/";
 
   if (status === "signed-in") return <Navigate to={returnTo} replace state={{ backTo: "/" }} />;
   if (inventoryMode && repairAccount) return <Navigate to={repairAccount.role === "GUNSMITH" ? "/assigned-repairs" : "/my-repairs"} replace />;
@@ -31,12 +31,17 @@ export default function Login() {
   const email = form.email.trim();
   const emailError = !email ? "Enter your email address."
     : !/^[^\s@]+@[^\s@]+$/.test(email) ? "Enter a valid email address, such as name@example.com." : "";
-  const passwordError = !form.password ? "Enter your password." : "";
+  const passwordError = !form.password ? "Enter your password."
+    : inventoryMode && registering && (form.password.length < 12 || form.password.length > 128)
+      ? "Choose a password of 12 to 128 characters." : "";
+  const confirmationError = inventoryMode && registering && form.confirmPassword !== form.password
+    ? "Enter the same password again." : "";
 
   function switchMode(value) {
     setRegistering(value);
     setChecked(false);
     setError("");
+    setForm((current) => ({ ...current, confirmPassword: "" }));
   }
 
   function field(name, message) {
@@ -48,7 +53,8 @@ export default function Login() {
     event.preventDefault();
     if (inFlight.current) return;
     setError("");
-    const invalid = nameError ? "name" : emailError ? "email" : passwordError ? "password" : null;
+    const invalid = nameError ? "name" : emailError ? "email" : passwordError ? "password"
+      : confirmationError ? "confirmPassword" : null;
     if (invalid) {
       setChecked(true);
       const input = event.currentTarget.elements.namedItem(invalid);
@@ -59,9 +65,16 @@ export default function Login() {
     inFlight.current = true;
     setBusy(true);
     setChecked(false);
+    let accountCreated = false;
     try {
       if (inventoryMode) {
         const credentials = { email, password: form.password };
+        if (registering) {
+          await inventoryApi.post("/customer-accounts", { name: form.name, ...credentials });
+          accountCreated = true;
+          await signInRepair(credentials);
+          return;
+        }
         if (!await signIn(credentials)) await signInRepair(credentials);
         return;
       }
@@ -70,8 +83,10 @@ export default function Login() {
       localStorage.setItem("onedepot_token", data.token);
       navigate(data.user?.role === "GUNSMITH" ? "/repairs" : "/", { replace: true });
     } catch (err) {
-      const message = registering
-        ? err.response?.data?.error ?? "Could not create your account. Please try again."
+      const message = accountCreated
+        ? "Your account was created, but sign-in could not finish. Choose Back to sign in and use your new password."
+        : registering
+        ? err.response?.data?.error ?? "Could not confirm account creation. Try signing in with these details before creating it again."
         : err.response?.status === 401
           ? "We couldn’t sign you in. Check your email and password and try again."
           : "Sign-in is unavailable. Please try again in a moment.";
@@ -97,28 +112,37 @@ export default function Login() {
             {registering && (
               <div>
                 <label htmlFor="login-name" className="font-medium">Name</label>
-                <input {...field("name", nameError)} required autoComplete="name" className={control}
+                <input {...field("name", nameError)} required maxLength={160} autoComplete="name" className={control}
                   value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
                 <LoginFieldError id="login-name-error">{checked && nameError}</LoginFieldError>
               </div>
             )}
             <div>
               <label htmlFor="login-email" className="font-medium">Email address</label>
-              <input {...field("email", emailError)} required type="email" autoComplete="username" className={control}
+              <input {...field("email", emailError)} required maxLength={254} type="email" autoComplete="username" className={control}
                 value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
               <LoginFieldError id="login-email-error">{checked && emailError}</LoginFieldError>
             </div>
             <div>
               <label htmlFor="login-password" className="font-medium">Password</label>
               <input {...field("password", passwordError)} required type={showPassword ? "text" : "password"}
+                maxLength={inventoryMode ? 128 : undefined}
                 autoComplete={registering ? "new-password" : "current-password"} className={control}
                 value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
               <LoginFieldError id="login-password-error">{checked && passwordError}</LoginFieldError>
+              {inventoryMode && registering && <p className="mt-1 text-sm text-gray-300">Use at least 12 characters.</p>}
               <label className="mt-1 inline-flex min-h-10 items-center gap-2 text-sm text-gray-200">
                 <input type="checkbox" checked={showPassword} onChange={(event) => setShowPassword(event.target.checked)} />
                 Show password
               </label>
             </div>
+            {inventoryMode && registering && <div>
+              <label htmlFor="login-confirmPassword" className="font-medium">Confirm password</label>
+              <input {...field("confirmPassword", confirmationError)} required maxLength={128}
+                type={showPassword ? "text" : "password"} autoComplete="new-password" className={control}
+                value={form.confirmPassword} onChange={(event) => setForm({ ...form, confirmPassword: event.target.value })} />
+              <LoginFieldError id="login-confirmPassword-error">{checked && confirmationError}</LoginFieldError>
+            </div>}
             {error && <p role="alert" className="rounded-card border border-warning/60 bg-gunmetal p-3 text-sm text-[#F6A59F]">{error}</p>}
             <button type="submit" className="min-h-11 w-full rounded-card bg-amber px-4 py-2 text-base font-semibold text-gunmetal hover:bg-amber/80 disabled:opacity-60">
               {busy ? "Please wait…" : registering ? "Create account" : "Sign in"}
@@ -126,11 +150,10 @@ export default function Login() {
           </fieldset>
         </form>
 
-        {inventoryMode ? <p className="mt-3 text-sm text-gray-300">For a repair account, ask the shop at drop-off.</p> : (
         <button type="button" disabled={busy} onClick={() => switchMode(!registering)}
           className="mt-3 inline-flex min-h-11 items-center text-base text-amber underline disabled:opacity-60">
           {registering ? "Back to sign in" : "Create a customer account"}
-        </button>)}
+        </button>
       </div>
     </main>
   );

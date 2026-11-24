@@ -3,7 +3,7 @@ import { db } from "./db.js";
 import { integer, optionalText, problem, requiredText } from "./inventory.js";
 
 const items = { orderBy: { id: "asc" } };
-const orderState = { reviewedAt: true, confirmedAt: true, completedAt: true };
+const orderState = { reviewedAt: true, confirmedAt: true, completedAt: true, driverLink: true };
 const paymentState = {
   deliveryFee: true, demoPayment: true, proofSubmittedAt: true, proofNeedsReplacement: true,
 };
@@ -287,5 +287,35 @@ export async function completeCustomerRequest(req, res) {
   });
   const order = await findOrderState(db, id);
   if (!order.confirmedAt) throw problem(409, "Confirm the order before marking it as completed.");
+  res.json(order);
+}
+
+export async function shareDriverLink(req, res) {
+  const id = integer(Number(req.params.id), "Request", 1);
+  const driverLink = requiredText(req.body?.driverLink, "Maxim driver link", 2048);
+  let url;
+  try {
+    url = new URL(driverLink);
+  } catch {
+    throw problem(400, "Paste the full driver tracking link beginning with https://.");
+  }
+  if (url.protocol !== "https:" || !url.hostname || url.username || url.password) {
+    throw problem(400, "Paste the full driver tracking link beginning with https://.");
+  }
+  const previous = req.body?.previousDriverLink;
+  if (previous !== null && typeof previous !== "string") {
+    throw problem(400, "Refresh the order before sharing the driver link.");
+  }
+  const changed = await db.customerOrderRequest.updateMany({
+    where: {
+      id, deliveryAddress: { not: null }, confirmedAt: { not: null }, completedAt: null,
+      driverLink: previous,
+    },
+    data: { driverLink: url.href },
+  });
+  const order = await findOrderState(db, id);
+  if (!changed.count && (!order.confirmedAt || order.completedAt || order.driverLink !== url.href)) {
+    throw problem(409, "The order changed or is not ready for delivery. Refresh the list before sharing.");
+  }
   res.json(order);
 }

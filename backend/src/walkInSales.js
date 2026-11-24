@@ -58,7 +58,7 @@ async function recordStockSale(req, res, repairTicketId = null) {
       if (repairTicketId) {
         const locked = await tx.repairTicket.updateMany({
           where: { id: repairTicketId, gunsmithId: req.repairAccount.id, status: "IN_REPAIR" },
-          data: { updatedAt: new Date() },
+          data: { updatedAt: new Date(), billingVersion: { increment: 1 } },
         });
         if (!locked.count) throw problem(409, "Parts can only be recorded during an assigned repair.", "REPAIR_CHANGED");
       }

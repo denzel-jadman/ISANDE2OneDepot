@@ -1,20 +1,25 @@
 # OneDepot project checklist
 
-Updated November 17, 2026. Checked items are implemented or completed. The notes distinguish work available locally from work shared on GitHub and work needed before store use.
+Updated November 24, 2026. Checked items are implemented or completed. The notes distinguish work available locally from work shared on GitHub and work needed before store use.
 
 ## Completed
 
 - [x] Set up the local Express API, MySQL database, Prisma schema and migrations, and owner sign-in.
+- [x] Add owner-managed Head of Sales accounts with staff sign-in, stock lookup, counter sales, and customer repair intake. Server permissions keep purchasing, product changes, online payment approval, reports, gunsmith assignment, and account administration with the owner. Disabling staff access blocks existing sessions.
+- [x] Draft revised paper sections covering current workflows, supplier aliases, daily reports, authentication, training, conversion, and unresolved requirements. Save the editable Word document under `outputs/paper-updates/OneDepot_Paper_Revised_Sections.docx`; the source PDF and original diagrams remain unchanged.
 - [x] Build product and supplier management with stock adjustments, movement history, and CSV import with a preview.
 - [x] Add low-stock and out-of-stock filters in Products with a shortcut to Restocking.
 - [x] Connect customer repair tracking to MySQL, with owner intake and private status links.
-- [x] Link repair tickets to customer accounts at intake and let assigned gunsmiths record diagnosis, work performed, and progress. The owner records pickup.
+- [x] Add customer self-registration from Sign in and Repairs, using the same accounts the owner selects at repair intake.
+- [x] Link repair tickets to customer accounts at intake and let assigned gunsmiths record diagnosis, work performed, and progress. The owner or sales staff records pickup after the approved bill is fully paid.
 - [x] Let the assigned gunsmith record parts used, with automatic stock deductions and a separate repair parts total in Daily sales.
 - [x] Connect the storefront to inventory so it displays product photos, prices, and availability from the database.
 - [x] Prepare and import a first batch of Facebook catalog items locally using draft prices and a placeholder supplier.
 - [x] Build supplier purchase orders and receiving, including partial deliveries and records for missing or damaged stock.
 - [x] Add a copyable draft purchase order message for the owner to send in Messenger or Viber.
 - [x] Build online checkout with delivery details, GCash receipt upload, owner verification, confirmation, and customer order status. The owner books Maxim directly. The local app uses demo payment settings.
+- [x] Add the supplied GCash QR image to checkout with a save-image option.
+- [x] Let the owner share a Maxim driver link on a confirmed order and show it on the customer’s private order page.
 - [x] Build and test walk-in sales locally. The owner can find products by name or SKU, record a sale, deduct shared stock, and review sales history.
 - [x] Share walk-in sales, its database migration, and this checklist on GitHub.
 - [x] Build the daily sales report with separate walk-in and completed online totals.
@@ -25,23 +30,37 @@ Updated November 17, 2026. Checked items are implemented or completed. The notes
 
 ## In progress
 
-- [ ] **Group members:** Collect product names, categories, and photo filenames in Google Sheets and save the matching images in the shared Drive folder. The group has received the instructions.
-- [ ] **Denzel:** Review the items and photos collected from Facebook. Once the sheet is ready, confirm selling prices and opening quantities with the store and assign unique SKUs.
-- [ ] **Denzel and store owner:** Confirm active suppliers and which products they carry so we can replace placeholder supplier details.
+- [x] Import the collected product names, categories, and matching photos locally with unique SKUs. The active catalog contains 49 products, including 42 from the second batch; prices and quantities remain provisional.
+- [ ] **Denzel and store owner:** Confirm selling prices and opening quantities against the imported catalog and a physical count.
+- [x] Configure three confidential supplier aliases locally and allow shared products when creating purchase orders. Northline Hobby Supply and Harborpoint Tactical Supply provisionally carry all 49 current products; ForgeLine Airsoft Supply is reserved for APS/SRC products, with none currently in the catalog.
+- [ ] **Denzel and store owner:** Confirm each supplier's actual product list, especially APS/SRC items, contact details, and purchase costs. Supplier names are confidentiality aliases and the shared-stock assignments are provisional.
 
 ## Next up
 
+- [ ] Merge the revised Word sections into the editable source paper, redraw the affected BPMN diagrams, update screenshots and contents, and confirm author credits. Retain historical interview wording and add dated follow-up clarifications.
+- [x] Add automatic in-app stock alerts on Owner home and a full Stock alerts page. Refresh every minute while visible and on window focus; show out-of-stock items first and support manual refresh.
+- [x] Suggest replenishment to twice the low-stock threshold (minimum 1), subtracting available units and outstanding draft, sent, and partial purchase orders. Prepare an editable supplier order after checking the latest suggestion; require supplier cost before saving. This is a starting replenishment rule, not demand forecasting or automatic purchasing.
+- [ ] Have the owner confirm the suggested replenishment rule and adjust product thresholds against verified stock. Email, SMS, and background notifications outside an open app are not implemented.
+- [x] Reuse the original report design in the MySQL-backed Sales dashboard: date-range channel totals, top five products, daily breakdown, and print/save report. Keep completed-only online revenue and exclude demo orders and delivery fees. The old `/dashboard` URL opens current Order requests in inventory mode.
+- [x] Add print/save purchase summaries to saved walk-in sales and sales history, retaining historical item prices and the original sale reference. These supplement the store-issued invoice.
+- [ ] Resolve official electronic invoices and online customer purchase documents if required; customer restock waitlists and notifications are excluded from this release by the project owner.
+- [x] Implement Repair, Upgrade, and Build job types with a fixed ₱700 customer labor charge, separate ₱700 gunsmith compensation reference, owner-approved build quotations and final bills, Cash/GCash payment history, 50% build deposit before work, and fully paid release by owner or staff. Parts retain their saved selling prices and are not sold again when payment is recorded.
+- [x] Confirm the drop-off and contact workflow: the owner assigns an available on-call gunsmith after intake. Appointment slots are excluded; use the repair queue instead.
+- [x] Add owner/staff repair queue filters and search with oldest active jobs first, and service history by customer account with diagnoses, work performed, parts, and billing summaries. Walk-in tickets remain separate records and are not merged by matching names.
+- [ ] Payment corrections/refunds, gunsmith payout settlement, and access to prior customer work from the gunsmith screen are not implemented.
+- [ ] Implement password recovery and account-based online order history if retained in the approved requirements.
 - [x] Confirm the gunsmith’s base pay of ₱700 per repaired unit.
-- [ ] Confirm how complexity affects the ₱700 base rate and when the store records or pays the gunsmith’s compensation.
+- [x] Confirm a fixed ₱700 customer labor charge and ₱700 gunsmith pay per unit; shop parts are additional sales. Owner approves bills; owner and sales staff can record payments and release only fully paid units.
+- [ ] Confirm how and when the shop settles the gunsmith’s compensation; recording a customer payment does not record a payout.
 
 - [ ] Get redacted examples of a supplier delivery and a completed online order to check the receiving and delivery workflows.
-- [ ] Copy the approved photos into the app, prepare the final CSV with matching photo paths, and preview before importing. Update any products already in OneDepot by SKU to avoid duplicate entries.
+- [x] Copy the supplied product photos into the app and import the prepared catalog. Use the existing SKU to update an item rather than create a duplicate.
 - [ ] Check the imported catalog for missing images, incorrect prices, and stock discrepancies. Record a sample walk-in sale and complete a sample online order to confirm both update the same stock.
 
 ## Before store use
 
 - [ ] Confirm the store’s GCash recipient and delivery fee rules before switching checkout out of demo mode.
-- [ ] Confirm which repair features beyond status tracking, waitlists, and reports beyond daily sales are required for this release. Connect any required workflows to the database and test them before release.
+- [ ] Confirm which repair features beyond status tracking and reports beyond daily sales are required for this release. Connect any required workflows to the database and test them before release.
 - [ ] Decide where the store will run OneDepot, then set up the database, owner access, and backups for that environment.
 - [ ] Have the owner try product updates, receiving, walk-in sales, and online order verification. Record feedback, resolve blockers, and agree on which open transactions to carry over at launch.
 
@@ -51,3 +70,5 @@ Updated November 17, 2026. Checked items are implemented or completed. The notes
 - [Local setup and workflow guide](backend/README.md)
 - [Prisma database schema](backend/prisma/schema.prisma)
 - [First-batch CSV example](outputs/onedepot-facebook-catalog/first-batch-inventory.csv)
+
+- [x] Remove customer restock requests, waitlist management, and automatic customer restock notifications from both app modes and the revised paper sections. Preserve owner inventory alerts and reorder suggestions. The original PDF must be reconciled when the editable source paper is merged.

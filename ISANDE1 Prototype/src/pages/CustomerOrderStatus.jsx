@@ -7,6 +7,7 @@ const money = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP
 
 function currentStage(order) {
   if (order.completedAt) return ["Delivered", "The shop marked your delivery complete."];
+  if (order.confirmedAt && order.driverLink) return ["Out for delivery", "Your Maxim rider is on the way. Open the driver link for delivery updates."];
   if (order.confirmedAt) return ["Order confirmed", "The shop verified your receipt and will prepare your order and book a Maxim rider."];
   if (order.proofNeedsReplacement) return ["New receipt needed", "The shop could not verify the receipt. Upload a clear image of the same GCash payment."];
   if (order.proofSubmittedAt) return ["Awaiting payment verification", "The shop has your receipt. Check this page for confirmation."];
@@ -93,6 +94,8 @@ export default function CustomerOrderStatus({ orderKey }) {
           {order && <>
             <p className="text-sm text-gray-300">Order <strong className="text-amber">{order.reference}</strong></p>
             <p role="status">{description}</p>
+            {order.confirmedAt && order.driverLink && <a href={order.driverLink} target="_blank" rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center rounded-card bg-amber px-4 font-semibold text-gunmetal">Track Maxim driver</a>}
             <div className="space-y-1 rounded-card bg-gunmetal p-3 text-sm">
               {order.items.map((item) => <p key={item.id} className="flex justify-between gap-3">
                 <span>{item.quantity} × {item.name}</span><span>{money.format(Number(item.price) * item.quantity)}</span>
@@ -104,6 +107,18 @@ export default function CustomerOrderStatus({ orderKey }) {
               Demo checkout. Use a sample image instead of sending money or uploading a real receipt.
             </p>}
             {needsProof && <>
+              <details className="rounded-card border border-gray-700 p-3">
+                <summary className="cursor-pointer font-semibold text-amber">
+                  {order.demoPayment ? "View shop GCash QR (demo checkout)" : "View shop GCash QR"}
+                </summary>
+                <img src="/payment/gcash-qr.jpeg" alt="Shop GCash QR code showing recipient GI*A LU*U J."
+                  className="mx-auto mt-3 h-auto w-full max-w-xs rounded-card" />
+                {order.demoPayment
+                  ? <p className="mt-3 text-sm text-amber">Checkout is in demo mode. Use a sample receipt for testing.</p>
+                  : <p className="mt-3 text-sm text-gray-300">Scan using GCash and check the recipient before paying the order total shown above.</p>}
+                <a href="/payment/gcash-qr.jpeg" download="onedepot-gcash-qr.jpeg"
+                  className="mt-2 inline-flex min-h-11 items-center font-semibold text-amber underline">Save QR image</a>
+              </details>
               {order.payment && <div className="rounded-card bg-gunmetal p-3">
                 <p>Send {money.format(total)} in the GCash app to <strong>{order.payment.name}</strong>.</p>
                 <p className="mt-1 font-semibold">{order.payment.number}</p>

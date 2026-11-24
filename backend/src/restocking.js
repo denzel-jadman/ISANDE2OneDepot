@@ -125,11 +125,17 @@ restocking.post("/purchase-orders", async (req, res) => {
 
   const order = await db.$transaction(async (tx) => {
     const [supplier, products] = await Promise.all([
-      tx.supplier.findUnique({ where: { id: data.supplierId }, select: { id: true } }),
+      tx.supplier.findUnique({ where: { id: data.supplierId }, select: { id: true, catalogConfigured: true } }),
       tx.product.count({ where: { id: { in: lines.map((item) => item.productId) }, archivedAt: null } }),
     ]);
     if (!supplier) throw problem(400, "Select an existing supplier.");
     if (products !== lines.length) throw problem(400, "Select active products for every line.");
+    if (supplier.catalogConfigured) {
+      const available = await tx.supplierProduct.count({
+        where: { supplierId: supplier.id, productId: { in: lines.map(({ productId }) => productId) } },
+      });
+      if (available !== lines.length) throw problem(400, "One or more items are not assigned to this supplier. Check the supplier catalog.");
+    }
     return tx.purchaseOrder.create({
       data: { ...data, items: { create: lines } },
       include: orderDetails,

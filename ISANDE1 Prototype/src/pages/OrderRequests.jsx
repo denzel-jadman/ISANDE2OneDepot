@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import InventoryNavbar from "../components/InventoryNavbar.jsx";
+import DriverLinkForm from "../components/DriverLinkForm.jsx";
 import { inventoryApi } from "../inventoryApi.js";
 
 const money = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
@@ -12,6 +13,7 @@ const actionMessages = {
 
 function orderStage(order) {
   if (order.completedAt) return "Completed";
+  if (order.driverLink) return "Out for delivery";
   if (order.confirmedAt) return "Confirmed";
   if (order.proofNeedsReplacement) return "Waiting for new receipt";
   if (order.deliveryAddress) return order.reviewedAt ? "Payment verified" : "Verify payment";
@@ -171,6 +173,9 @@ export default function OrderRequests() {
               )}
               {order.confirmedAt && !order.completedAt && (
                 <div className="mt-4 space-y-2">
+                  {order.deliveryAddress && <DriverLinkForm order={order}
+                    disabled={saving !== null} onSaving={(busy) => setSaving(busy ? order.id : null)}
+                    onSaved={(data) => setOrders((current) => current.map((item) => item.id === order.id ? { ...item, ...data } : item))} />}
                   <p className="text-sm text-gray-300">{order.deliveryAddress
                     ? "Pack the items, book a Maxim rider, then mark the order delivered once the customer receives it."
                     : "After handing the items to the customer or completing delivery, mark the order as completed."}</p>

@@ -1,6 +1,5 @@
 const STATE_KEY = "onedepot_demo_state";
 const CURRENT_USER_KEY = "onedepot_demo_user_id";
-const WAITLIST_KEY = "onedepot_waitlist";
 
 export function clearDemoSession() {
   localStorage.removeItem("onedepot_token");
@@ -149,20 +148,6 @@ function addNotification(data, userId, { type = "INFO", title, message, link = "
 function notifyRoles(data, roles, notification) {
   data.users.filter((user) => roles.includes(user.role)).forEach((user) => addNotification(data, user.id, notification));
 }
-function notifyWaitlistRestock(data, product, previousQuantity) {
-  if (Number(previousQuantity) > 0 || Number(product.quantity) <= 0) return;
-  let waitlist = [];
-  try { waitlist = JSON.parse(localStorage.getItem(WAITLIST_KEY) || "[]"); } catch { waitlist = []; }
-  const retained = [];
-  waitlist.forEach((entry) => {
-    if (Number(entry.productId) !== Number(product.id)) { retained.push(entry); return; }
-    const userId = String(entry.owner ?? "").startsWith("user-") ? Number(String(entry.owner).slice(5)) : null;
-    const customer = data.users.find((user) => user.id === userId && user.role === "CUSTOMER");
-    if (customer) addNotification(data, customer.id, { type: "RESTOCK", title: "Back in stock", message: `${product.name} is available again with ${product.quantity} unit(s) in stock.`, link: "/" });
-  });
-  localStorage.setItem(WAITLIST_KEY, JSON.stringify(retained));
-}
-
 const api = {
   async get(url, config = {}) {
     const data = state();
@@ -186,15 +171,6 @@ const api = {
     if (url === "/purchase-orders") return canManageInventory(user) ? response(data.purchaseOrders.map((purchaseOrder) => purchaseOrderWithRelations(data, purchaseOrder)).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))) : fail("Not authorized");
     if (url === "/restock-notes") return canManageInventory(user) ? response(data.restockNotes.map((note) => restockNoteWithRelations(data, note)).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))) : fail("Not authorized");
     if (url === "/notifications") return user ? response(data.notifications.filter((notification) => notification.userId === user.id).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))) : fail("Please log in");
-    if (url === "/waitlist") {
-      if (!canManageInventory(user)) return fail("Not authorized");
-      let waitlist = [];
-      try { waitlist = JSON.parse(localStorage.getItem(WAITLIST_KEY) || "[]"); } catch { waitlist = []; }
-      return response(waitlist.map((entry, index) => {
-        const userId = String(entry.owner ?? "").startsWith("user-") ? Number(String(entry.owner).slice(5)) : null;
-        return { id: `${entry.owner}-${entry.productId}-${index}`, ...entry, customer: data.users.find((customer) => customer.id === userId && customer.role === "CUSTOMER"), product: data.products.find((product) => product.id === Number(entry.productId)) };
-      }).filter((entry) => entry.customer && entry.product).sort((a, b) => new Date(b.addedAt) - new Date(a.addedAt)));
-    }
     if (url === "/repair-settings") return user ? response(data.repairSettings) : fail("Please log in");
     if (url === "/customers" || url === "/service-tickets/customers") return user?.role === "OWNER" || user?.role === "STAFF" ? response(data.users.filter((entry) => entry.role === "CUSTOMER")) : fail("Not authorized");
     if (url === "/service-tickets") {
@@ -398,10 +374,8 @@ const api = {
         }
         for (const checked of checkedItems) {
           let product = data.products.find((entry) => entry.id === checked.orderedItem.productId);
-          let previousQuantity = product ? Number(product.quantity) : 0;
           if (!product && checked.orderedItem.newProduct) {
             product = data.products.find((entry) => entry.sku.toLowerCase() === checked.orderedItem.newProduct.sku.toLowerCase());
-            previousQuantity = product ? Number(product.quantity) : 0;
             if (!product) {
               product = {
                 id: data.nextIds.product++,
@@ -418,7 +392,6 @@ const api = {
           } else {
             return fail("A product on this purchase order no longer exists");
           }
-          notifyWaitlistRestock(data, product, previousQuantity);
           checked.orderedItem.receivedQuantity = checked.goodQuantity;
           checked.orderedItem.damagedQuantity = checked.damagedQuantity;
           checked.orderedItem.missingQuantity = checked.missingQuantity;
@@ -532,9 +505,7 @@ const api = {
     }
     if (url.startsWith("/products/")) {
       const product = data.products.find((entry) => entry.id === Number(url.split("/").pop()));
-      const previousQuantity = Number(product.quantity);
       Object.assign(product, body, { price: Number(body.price), quantity: Number(body.quantity), lowStockAt: Number(body.lowStockAt) });
-      notifyWaitlistRestock(data, product, previousQuantity);
       save(data);
       return response(product);
     }

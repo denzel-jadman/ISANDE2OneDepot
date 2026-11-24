@@ -21,23 +21,41 @@ export async function dailySalesReport(req, res) {
   if (days < 1 || days > 31) throw problem(400, "Choose a date range of 1 to 31 days.");
   const end = new Date(lastDay.getTime() + dayMs);
 
-  const rows = await db.$queryRaw`
-    SELECT DATE_FORMAT(DATE_ADD(s.createdAt, INTERVAL 8 HOUR), '%Y-%m-%d') AS day,
-      IF(s.repairTicketId IS NULL, 'walkIn', 'repairParts') AS channel,
-      COUNT(DISTINCT s.id) AS transactions, SUM(i.price * i.quantity) AS amount
-    FROM WalkInSale s
-    JOIN WalkInSaleItem i ON i.saleId = s.id
-    WHERE s.createdAt >= ${start} AND s.createdAt < ${end}
-    GROUP BY day, channel
-    UNION ALL
-    SELECT DATE_FORMAT(DATE_ADD(o.completedAt, INTERVAL 8 HOUR), '%Y-%m-%d') AS day,
-      'online' AS channel, COUNT(DISTINCT o.id) AS transactions, SUM(i.price * i.quantity) AS amount
-    FROM CustomerOrderRequest o
-    JOIN CustomerOrderRequestItem i ON i.orderRequestId = o.id
-    WHERE o.completedAt >= ${start} AND o.completedAt < ${end}
-      AND o.confirmedAt IS NOT NULL AND o.demoPayment = false
-    GROUP BY day
-  `;
+  const { rows, topProducts } = await db.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw`
+      SELECT DATE_FORMAT(DATE_ADD(s.createdAt, INTERVAL 8 HOUR), '%Y-%m-%d') AS day,
+        IF(s.repairTicketId IS NULL, 'walkIn', 'repairParts') AS channel,
+        COUNT(DISTINCT s.id) AS transactions, SUM(i.price * i.quantity) AS amount
+      FROM WalkInSale s
+      JOIN WalkInSaleItem i ON i.saleId = s.id
+      WHERE s.createdAt >= ${start} AND s.createdAt < ${end}
+      GROUP BY day, channel
+      UNION ALL
+      SELECT DATE_FORMAT(DATE_ADD(o.completedAt, INTERVAL 8 HOUR), '%Y-%m-%d') AS day,
+        'online' AS channel, COUNT(DISTINCT o.id) AS transactions, SUM(i.price * i.quantity) AS amount
+      FROM CustomerOrderRequest o
+      JOIN CustomerOrderRequestItem i ON i.orderRequestId = o.id
+      WHERE o.completedAt >= ${start} AND o.completedAt < ${end}
+        AND o.confirmedAt IS NOT NULL AND o.demoPayment = false
+      GROUP BY day
+    `;
+    const topProducts = await tx.$queryRaw`
+      SELECT productId, MAX(name) AS name, MAX(sku) AS sku,
+        SUM(quantity) AS quantity, SUM(amount) AS amount
+      FROM (
+        SELECT i.productId, i.name, i.sku, i.quantity, i.price * i.quantity AS amount
+        FROM WalkInSale s JOIN WalkInSaleItem i ON i.saleId = s.id
+        WHERE s.createdAt >= ${start} AND s.createdAt < ${end}
+        UNION ALL
+        SELECT i.productId, i.name, i.sku, i.quantity, i.price * i.quantity AS amount
+        FROM CustomerOrderRequest o JOIN CustomerOrderRequestItem i ON i.orderRequestId = o.id
+        WHERE o.completedAt >= ${start} AND o.completedAt < ${end}
+          AND o.confirmedAt IS NOT NULL AND o.demoPayment = false
+      ) sales
+      GROUP BY productId ORDER BY quantity DESC, amount DESC, productId ASC LIMIT 5
+    `;
+    return { rows, topProducts };
+  });
   const byDay = new Map();
   for (let offset = 0; offset < days; offset++) {
     const date = new Date(start.getTime() + (offset + 1) * dayMs).toISOString().slice(0, 10);
@@ -49,5 +67,7 @@ export async function dailySalesReport(req, res) {
   for (const { day, channel, transactions, amount } of rows) {
     byDay.get(day)[channel] = { transactions: Number(transactions), amount: amount.toFixed(2) };
   }
-  res.json({ days: [...byDay.values()] });
+  res.json({ days: [...byDay.values()], topProducts: topProducts.map((p) => ({
+    ...p, quantity: Number(p.quantity), amount: p.amount.toFixed(2),
+  })) });
 }

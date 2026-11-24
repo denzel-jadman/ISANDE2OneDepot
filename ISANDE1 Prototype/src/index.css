@@ -2,6 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
+#sale-summary-document { display: none; }
+
+@media print {
+  body.printing-sale-summary > :not(#sale-summary-document) { display: none !important; }
+  #sale-summary-document { display: block; padding: 1cm; color: black; background: white; font: 12pt Arial, sans-serif; }
+  #sale-summary-document h1 { font: bold 20pt Arial, sans-serif; margin-bottom: 8pt; }
+  #sale-summary-document h2 { font: bold 16pt Arial, sans-serif; margin-bottom: 8pt; }
+  #sale-summary-document p { margin: 8pt 0; }
+  #sale-summary-document table { width: 100%; border-collapse: collapse; margin: 16pt 0; }
+  #sale-summary-document th, #sale-summary-document td { padding: 8pt; border-bottom: 1px solid #aaa; text-align: right; }
+  #sale-summary-document th:first-child, #sale-summary-document td:first-child { text-align: left; }
+  #sale-summary-document tr { break-inside: avoid; }
+  .sale-summary-total { text-align: right; font-weight: bold; }
+  body:has(.sales-report-print) header { display: none !important; }
+  .sales-report-print { padding: 0 !important; max-width: none !important; }
+  .sales-report-print * { color: black !important; }
+  .sales-report-print .overflow-x-auto { overflow: visible !important; }
+  .sales-report-print table { min-width: 0 !important; }
+  .sales-report-print tr { break-inside: avoid; }
+}
+
 @media print {
   nav { display: none; }
   body { background: white; color: black; }

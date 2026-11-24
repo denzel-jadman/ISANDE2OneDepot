@@ -11,27 +11,9 @@ const api = inventoryMode ? inventoryApi : demoApi;
 const emptyProduct = { sku: "", name: "", category: "", price: "", quantity: "", lowStockAt: "", supplierId: "" };
 const isLowStock = (product) => product.quantity > 0 && product.quantity <= product.lowStockAt;
 
-function WaitlistView({ entries, loading }) {
-  const requestedProducts = new Set(entries.map((entry) => entry.productId)).size;
-  if (loading) return <div className="bg-panel border border-gray-700 rounded-card px-6 py-8 text-center text-gray-400">Loading waitlist...</div>;
-  return (
-    <div className="space-y-5">
-      <div className="grid sm:grid-cols-2 gap-4">
-        <div className="bg-panel border border-gray-700 rounded-card p-5"><p className="text-xs text-gray-500">WAITING CUSTOMERS</p><p className="font-heading text-3xl mt-2 text-amber">{entries.length}</p></div>
-        <div className="bg-panel border border-gray-700 rounded-card p-5"><p className="text-xs text-gray-500">PRODUCTS IN DEMAND</p><p className="font-heading text-3xl mt-2">{requestedProducts}</p></div>
-      </div>
-      <div className="bg-panel rounded-card border border-gray-700 overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-700"><h2 className="font-heading text-lg">Active customer waitlist</h2><p className="text-xs text-gray-500 mt-1">Customers are removed after the product is restocked and their notification is created.</p></div>
-        {entries.length ? <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-gunmetal border-b border-gray-700"><tr><th className="px-5 py-3 text-left text-xs text-gray-400">Customer</th><th className="px-5 py-3 text-left text-xs text-gray-400">Contact</th><th className="px-5 py-3 text-left text-xs text-gray-400">Requested product</th><th className="px-5 py-3 text-right text-xs text-gray-400">Current stock</th><th className="px-5 py-3 text-right text-xs text-gray-400">Joined</th></tr></thead><tbody>{entries.map((entry) => <tr key={entry.id} className="border-b border-gray-800"><td className="px-5 py-4 font-semibold">{entry.customer.name}</td><td className="px-5 py-4 text-gray-400"><p>{entry.customer.email}</p>{entry.customer.phone && <p className="text-xs mt-1">{entry.customer.phone}</p>}</td><td className="px-5 py-4"><p>{entry.product.name}</p><p className="text-[10px] text-gray-500 font-mono-data mt-1">{entry.product.sku}</p></td><td className="px-5 py-4 text-right"><span className={`px-2 py-1 rounded text-xs font-bold ${Number(entry.product.quantity) > 0 ? "bg-olive/20 text-olive" : "bg-warning/20 text-warning"}`}>{entry.product.quantity}</span></td><td className="px-5 py-4 text-right text-xs text-gray-500">{new Date(entry.addedAt).toLocaleDateString()}</td></tr>)}</tbody></table></div> : <div className="px-6 py-10 text-center"><p className="font-heading text-xl">No customers are waiting</p><p className="text-sm text-gray-400 mt-2">Out-of-stock product requests will appear here.</p></div>}
-      </div>
-    </div>
-  );
-}
-
 export default function ProductManagement() {
   const [products, setProducts] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
-  const [waitlist, setWaitlist] = useState([]);
   const [activeView, setActiveView] = useState("products");
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState(null);
@@ -75,11 +57,10 @@ export default function ProductManagement() {
       setLoading(true);
       const [productsResponse, relatedResponse] = await Promise.all([
         api.get("/products"),
-        api.get(inventoryMode ? "/suppliers" : "/waitlist"),
+        inventoryMode ? api.get("/suppliers") : Promise.resolve(null),
       ]);
       setProducts(productsResponse.data);
       if (inventoryMode) setSuppliers(relatedResponse.data);
-      else setWaitlist(relatedResponse.data);
     } catch (err) {
       if (inventoryMode && err.response?.status === 401) return;
       setError("Failed to load products");
@@ -202,8 +183,6 @@ export default function ProductManagement() {
             <p className="text-gray-400 text-sm">Add, edit, and manage inventory</p>
           </div>
           <div className="flex flex-wrap gap-2 justify-end">
-            {!inventoryMode && <><button onClick={() => setActiveView("products")} className={`px-4 py-2 rounded-card text-sm font-semibold border ${activeView === "products" ? "bg-white text-gunmetal border-white" : "border-gray-700 text-gray-300 hover:border-amber"}`}>Products</button>
-            <button onClick={() => { setActiveView("waitlist"); setShowForm(false); }} className={`px-4 py-2 rounded-card text-sm font-semibold border ${activeView === "waitlist" ? "bg-white text-gunmetal border-white" : "border-gray-700 text-gray-300 hover:border-amber"}`}>Waitlist {waitlist.length ? `(${waitlist.length})` : ""}</button></>}
             {activeView === "products" && <button onClick={() => setShowForm(!showForm)} className="bg-amber text-gunmetal px-4 py-2 rounded-card font-semibold text-sm hover:bg-amber/80 transition-colors">{showForm ? "Cancel" : "+ Add Product"}</button>}
           </div>
         </div>
@@ -451,7 +430,6 @@ export default function ProductManagement() {
         <div className={`${activeView === "products" ? "" : "hidden"} mt-6 text-xs text-gray-500`}>
           Showing {filteredProducts.length} of {products.length} products
         </div>
-        {activeView === "waitlist" && <WaitlistView entries={waitlist} loading={loading} />}
       </div>
     </div>
   );

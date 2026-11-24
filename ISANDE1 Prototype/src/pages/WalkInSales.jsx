@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import InventoryNavbar from "../components/InventoryNavbar.jsx";
 import { inventoryApi } from "../inventoryApi.js";
+import PrintSaleSummary from "../components/PrintSaleSummary.jsx";
 
 const money = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
 const pendingKey = "onedepot_pending_walk_in_sale";
@@ -23,6 +24,7 @@ function SalesRecord({ sale }) {
         </li>)}
       </ul>
       <p className="mt-3 font-semibold">Total {money.format(totalFor(sale.items))}</p>
+      <PrintSaleSummary sale={sale} />
     </>
   );
 }

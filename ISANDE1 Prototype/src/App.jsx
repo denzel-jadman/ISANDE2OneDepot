@@ -21,6 +21,10 @@ import Customers from "./pages/Customers.jsx";
 import Reports from "./pages/Reports.jsx";
 import DailySalesReport from "./pages/DailySalesReport.jsx";
 import Restocking from "./pages/Restocking.jsx";
+import StaffStock from "./pages/StaffStock.jsx";
+import StockAlertsPage from "./pages/StockAlerts.jsx";
+import ServiceHistory from "./pages/ServiceHistory.jsx";
+import StaffAccounts from "./pages/StaffAccounts.jsx";
 
 function CustomerShopRoute({ children }) {
   const token = localStorage.getItem("onedepot_token");
@@ -34,16 +38,18 @@ function CustomerShopRoute({ children }) {
   return children;
 }
 
-function OwnerRoute({ children }) {
-  const { status } = useOwnerSession();
+function OwnerRoute({ children, allowStaff = false }) {
+  const { status, inventoryAccount } = useOwnerSession();
   const location = useLocation();
-  if (!inventoryMode || status === "signed-in") return children;
+  if (!inventoryMode) return children;
+  if (status === "signed-in") return inventoryAccount?.role === "STAFF" && !allowStaff
+    ? <Navigate to="/" replace /> : children;
   if (status === "unavailable") {
     return (
       <main className="mx-auto max-w-lg px-5 py-12">
         <BackLink to="/">Back to home</BackLink>
         <h1 className="mt-4 font-heading text-2xl">Could not open inventory</h1>
-        <p role="alert" className="mt-2 text-gray-300">The owner sign-in service is unavailable. Reload the page to try again.</p>
+        <p role="alert" className="mt-2 text-gray-300">The sign-in service is unavailable. Reload the page to try again.</p>
       </main>
     );
   }
@@ -51,7 +57,7 @@ function OwnerRoute({ children }) {
 }
 
 function AppRoutes() {
-  const { status, repairAccount } = useOwnerSession();
+  const { status, inventoryAccount, repairAccount } = useOwnerSession();
   const { hash } = useLocation();
   if (status === "checking") {
     return <p role="status" className="p-6 text-base text-gray-200">Opening OneDepot…</p>;
@@ -67,8 +73,10 @@ function AppRoutes() {
       {inventoryMode && <Route path="/order-status" element={<CustomerOrderStatus key={hash} orderKey={hash.slice(1)} />} />}
       <Route path="/orders" element={<MyOrders />} />
       {inventoryMode && <Route path="/order-requests" element={<OwnerRoute><OrderRequests /></OwnerRoute>} />}
-      {inventoryMode && <Route path="/walk-in-sales" element={<OwnerRoute><WalkInSales /></OwnerRoute>} />}
-      <Route path="/dashboard" element={<Dashboard />} />
+      {inventoryMode && <Route path="/walk-in-sales" element={<OwnerRoute allowStaff><WalkInSales /></OwnerRoute>} />}
+      {inventoryMode && <Route path="/staff-accounts" element={<OwnerRoute><StaffAccounts /></OwnerRoute>} />}
+      {inventoryMode && <Route path="/stock-alerts" element={<OwnerRoute><StockAlertsPage /></OwnerRoute>} />}
+      <Route path="/dashboard" element={inventoryMode ? <OwnerRoute><Navigate to="/order-requests" replace /></OwnerRoute> : <Dashboard />} />
       <Route path="/repairs/:id" element={inventoryMode ? <Navigate to="/repairs" replace /> : <ServiceTicket />} />
       <Route path="/repairs" element={inventoryMode
         ? !hash && repairAccount?.role === "CUSTOMER" ? <Navigate to="/my-repairs" replace />
@@ -78,11 +86,12 @@ function AppRoutes() {
         ? <AccountRepairs key={repairAccount.id} /> : <Navigate to="/login" replace />} />}
       {inventoryMode && <Route path="/assigned-repairs" element={repairAccount?.role === "GUNSMITH"
         ? <AccountRepairs key={repairAccount.id} gunsmith /> : <Navigate to="/login" replace />} />}
-      {inventoryMode && <Route path="/repair-tickets" element={<OwnerRoute><OwnerRepairTickets /></OwnerRoute>} />}
+      {inventoryMode && <Route path="/service-history" element={<OwnerRoute allowStaff><ServiceHistory /></OwnerRoute>} />}
+      {inventoryMode && <Route path="/repair-tickets" element={<OwnerRoute allowStaff><OwnerRepairTickets /></OwnerRoute>} />}
       <Route path="/customers" element={<Customers />} />
       <Route path="/reports" element={inventoryMode ? <OwnerRoute><DailySalesReport /></OwnerRoute> : <Reports />} />
       <Route path="/restocking" element={<OwnerRoute><Restocking /></OwnerRoute>} />
-      <Route path="/products" element={<OwnerRoute><ProductManagement /></OwnerRoute>} />
+      <Route path="/products" element={<OwnerRoute allowStaff>{inventoryAccount?.role === "STAFF" ? <StaffStock /> : <ProductManagement />}</OwnerRoute>} />
       <Route path="/settings" element={<Settings />} />
     </Routes>
   );

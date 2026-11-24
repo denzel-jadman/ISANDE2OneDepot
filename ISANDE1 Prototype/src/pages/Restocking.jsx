@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar.jsx";
 import InventoryNavbar from "../components/InventoryNavbar.jsx";
 import { FieldError, FormErrorSummary, useRestockingForm } from "../components/RestockingFormFeedback.jsx";
 import RestockNoteForm from "../components/RestockNoteForm.jsx";
+import SupplierCatalog from "../components/SupplierCatalog.jsx";
 import { deliveryErrors, purchaseOrderErrors } from "../restockingValidation.js";
 import demoApi from "../api.js";
 import { inventoryApi, inventoryMode } from "../inventoryApi.js";
@@ -88,6 +89,10 @@ function PurchaseOrderForm({ products, suppliers, form, setForm, onSubmit, onCan
   }
 
   const estimatedTotal = form.items.reduce((sum, item) => sum + (Number(item.orderedQuantity) || 0) * (Number(item.unitCost) || 0), 0);
+  const supplier = suppliers.find(({ id }) => id === Number(form.supplierId));
+  const availableProducts = inventoryMode && supplier?.catalogConfigured
+    ? products.filter((product) => product.availableSuppliers?.some(({ supplierId }) => supplierId === supplier.id))
+    : products;
 
   return (
     <form onSubmit={feedback.submit} noValidate={inventoryMode} aria-busy={feedback.saving}
@@ -106,7 +111,7 @@ function PurchaseOrderForm({ products, suppliers, form, setForm, onSubmit, onCan
           <div>
             <label htmlFor="purchase-supplier" className={labelClass}>Supplier *</label>
             <select {...feedback.field("purchase-supplier")} required autoFocus value={form.supplierId}
-              onChange={(event) => setForm({ ...form, supplierId: event.target.value })}
+              onChange={(event) => setForm({ ...form, supplierId: event.target.value, items: [emptyPurchaseOrderItem()] })}
               className={`mt-1 w-full bg-gunmetal border border-gray-700 rounded-card px-3 py-2.5 ${inputText}`}>
               <option value="">Select a supplier</option>
               {suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
@@ -157,10 +162,12 @@ function PurchaseOrderForm({ products, suppliers, form, setForm, onSubmit, onCan
                   onChange={(event) => selectProduct(index, event.target.value)}
                   className={`mt-1 w-full bg-panel border border-gray-700 rounded-card px-3 py-2 ${inputText}`}>
                   <option value="">Select a product</option>
-                  {products.map((product) => <option key={product.id} value={product.id}>{product.sku} — {product.name} ({product.quantity} in stock)</option>)}
+                  {availableProducts.map((product) => <option key={product.id} value={product.id}>{product.sku} — {product.name} ({product.quantity} in stock)</option>)}
                   {!inventoryMode && <option value="__new__">+ New product not in catalog</option>}
                 </select>
                 <FieldError errors={feedback.errors} id={`purchase-product-${index}`} />
+                {inventoryMode && supplier?.catalogConfigured && !availableProducts.length && index === 0 &&
+                  <p className="mt-2 text-sm text-gray-300">This supplier has no products assigned yet. Add the products in Products, then select them under Manage supplier products above.</p>}
                 {inventoryMode && !products.length && index === 0 &&
                   <Link to="/products" className="inline-block mt-2 text-sm text-amber underline">Go to Products to add an item</Link>}
               </div>
@@ -437,6 +444,31 @@ export default function Restocking() {
   const errorBanner = useRef(null);
   const [success, setSuccess] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
+  const preparedSuggestion = useRef(null);
+
+  useEffect(() => {
+    const productId = new URLSearchParams(location.search).get("reorder");
+    if (!inventoryMode || !productId || loading || preparedSuggestion.current === productId) return;
+    const controller = new AbortController();
+    inventoryApi.get("/stock-alerts", { signal: controller.signal }).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      const suggestion = data.alerts.find(({ id }) => String(id) === productId);
+      preparedSuggestion.current = productId;
+      if (!suggestion?.suggestedQuantity || !suggestion.suppliers.length) {
+        setError("This product no longer needs an order or has no supplier assigned. Check Stock alerts before ordering.");
+        return;
+      }
+      setPurchaseOrderForm({ ...emptyPurchaseOrder, supplierId: String(suggestion.suppliers[0].id),
+        items: [{ ...emptyPurchaseOrderItem(), productId: String(suggestion.id), orderedQuantity: String(suggestion.suggestedQuantity) }] });
+      setShowCreateForm(true);
+      setActiveTab("purchase-orders");
+      setSuccess("Suggested quantity filled in. Check the supplier and quantity, then enter the supplier cost before saving.");
+    }).catch(() => {
+      if (!controller.signal.aborted) setError("Could not check the reorder suggestion. Return to Stock alerts and try again.");
+    });
+    return () => controller.abort();
+  }, [location.search, loading]);
 
   useEffect(() => {
     if (inventoryMode) {
@@ -594,6 +626,7 @@ export default function Restocking() {
 
         {activeTab === "purchase-orders" && (
           <>
+            {inventoryMode && !loading && <SupplierCatalog suppliers={suppliers} products={products} onSaved={loadData} />}
             {showCreateForm && <PurchaseOrderForm products={products} suppliers={suppliers} form={purchaseOrderForm} setForm={setPurchaseOrderForm} onSubmit={createPurchaseOrder} onCancel={() => setShowCreateForm(false)} />}
             {loading ? <p className="text-sm text-gray-400">Loading purchase orders...</p> : purchaseOrders.length ? (
               <div className="space-y-5">

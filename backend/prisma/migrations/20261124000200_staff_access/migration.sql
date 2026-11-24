@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE `RepairAccount` ADD COLUMN `active` BOOLEAN NOT NULL DEFAULT true,
+    MODIFY `role` ENUM('CUSTOMER', 'GUNSMITH', 'STAFF') NOT NULL;

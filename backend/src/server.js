@@ -5,18 +5,21 @@ import { createProduct, integer, problem, productInput, supplierInput } from "./
 import { inventoryImport } from "./inventoryImport.js";
 import { restocking } from "./restocking.js";
 import { listWalkInSales, recordRepairParts, recordWalkInSale } from "./walkInSales.js";
+import { approveRepairBill, recordRepairPayment } from "./repairBilling.js";
 import { dailySalesReport } from "./salesReport.js";
+import { listStockAlerts } from "./stockAlerts.js";
 import {
   advanceRepairTicket, assignedRepairTickets, assignGunsmith, createRepairTicket,
   listRepairTickets, myRepairTickets, repairStatus, updateAssignedRepair,
 } from "./repairTickets.js";
 import {
-  createRepairAccount, endRepairSession, getRepairSession, listRepairAccounts, requireRepairRole, startRepairSession,
+  accountFrom, createRepairAccount, createStaffAccount, endRepairSession, getRepairSession,
+  listRepairAccounts, listStaffAccounts, registerCustomer, requireRepairRole, setStaffAccess, startRepairSession,
 } from "./repairAccounts.js";
 import {
   checkoutSettings, completeCustomerRequest, confirmCustomerRequest, customerOrderStatus,
   listCustomerRequests, ownerPaymentProof, requestReplacementProof, reviewCustomerRequest,
-  startCustomerCheckout, submitCustomerRequest, submitPaymentProof,
+  shareDriverLink, startCustomerCheckout, submitCustomerRequest, submitPaymentProof,
 } from "./customerRequests.js";
 
 const { INVENTORY_OWNER_EMAIL, INVENTORY_OWNER_PASSWORD, INVENTORY_SESSION_SECRET } = process.env;
@@ -65,6 +68,7 @@ api.post("/checkout", startCustomerCheckout);
 api.get("/repairs/status", repairStatus);
 api.get("/repair-session", getRepairSession);
 api.post("/repair-session", startRepairSession);
+api.post("/customer-accounts", registerCustomer);
 api.delete("/repair-session", endRepairSession);
 api.get("/my-repairs", requireRepairRole("CUSTOMER"), myRepairTickets);
 api.get("/assigned-repairs", requireRepairRole("GUNSMITH"), assignedRepairTickets);
@@ -82,26 +86,43 @@ api.post("/session", (req, res) => {
   endRepairSession(req, res);
 });
 
-api.delete("/session", (_req, res) => {
-  res.clearCookie(sessionCookie, cookieOptions).sendStatus(204);
+api.delete("/session", (req, res) => {
+  res.clearCookie(sessionCookie, cookieOptions);
+  endRepairSession(req, res);
 });
 
-api.use((req, _res, next) => {
-  const cookie = req.headers.cookie?.split("; ").find((entry) => entry.startsWith(`${sessionCookie}=`));
+api.use(async (req, _res, next) => {
+  const cookie = req.headers.cookie?.split(";").map((entry) => entry.trim()).find((entry) => entry.startsWith(`${sessionCookie}=`));
   const [expiration, signature] = cookie?.slice(sessionCookie.length + 1).split(".") ?? [];
-  if (!/^\d+$/.test(expiration ?? "") || Number(expiration) <= Date.now() || !matches(signature, sign(expiration))) {
-    throw problem(401, "Log in to manage inventory.");
+  if (/^\d+$/.test(expiration ?? "") && Number(expiration) > Date.now() && matches(signature, sign(expiration))) {
+    req.inventoryAccount = { role: "OWNER" };
+    return next();
   }
+  const account = await accountFrom(req);
+  if (account?.role !== "STAFF") throw problem(401, "Sign in to access the store workspace.");
+  req.inventoryAccount = account;
+  const allowed = req.method === "GET" && ["/session", "/products", "/walk-in-sales", "/repairs", "/repair-accounts"].includes(req.path)
+    || req.method === "POST" && ["/walk-in-sales", "/repairs", "/repair-accounts"].includes(req.path)
+    || req.method === "POST" && /^\/repairs\/\d+\/payments$/.test(req.path)
+    || req.method === "PATCH" && /^\/repairs\/\d+\/advance$/.test(req.path);
+  if (!allowed) throw problem(403, "Only the owner can use this action.");
   next();
 });
 
-api.get("/session", (_req, res) => res.sendStatus(204));
+api.get("/session", (req, res) => req.inventoryAccount.role === "OWNER"
+  ? res.sendStatus(204) : res.json({ account: req.inventoryAccount }));
+api.get("/staff-accounts", listStaffAccounts);
+api.post("/staff-accounts", createStaffAccount);
+api.patch("/staff-accounts/:id/access", setStaffAccess);
 api.get("/customer-requests", listCustomerRequests);
 api.get("/walk-in-sales", listWalkInSales);
 api.post("/walk-in-sales", recordWalkInSale);
 api.get("/reports/daily-sales", dailySalesReport);
+api.get("/stock-alerts", listStockAlerts);
 api.get("/repairs", listRepairTickets);
 api.post("/repairs", createRepairTicket);
+api.patch("/repairs/:id/bill", approveRepairBill);
+api.post("/repairs/:id/payments", recordRepairPayment);
 api.patch("/repairs/:id/advance", advanceRepairTicket);
 api.patch("/repairs/:id/gunsmith", assignGunsmith);
 api.get("/repair-accounts", listRepairAccounts);
@@ -111,9 +132,13 @@ api.patch("/customer-requests/:id/request-proof", requestReplacementProof);
 api.patch("/customer-requests/:id/review", reviewCustomerRequest);
 api.patch("/customer-requests/:id/confirm", confirmCustomerRequest);
 api.patch("/customer-requests/:id/complete", completeCustomerRequest);
+api.patch("/customer-requests/:id/driver-link", shareDriverLink);
 
 api.get("/products", async (_req, res) => {
-  res.json(await db.product.findMany({ where: { archivedAt: null }, orderBy: { name: "asc" } }));
+  res.json(await db.product.findMany({
+    where: { archivedAt: null }, orderBy: { name: "asc" },
+    include: { availableSuppliers: { select: { supplierId: true } } },
+  }));
 });
 
 api.post("/products", async (req, res) => {
@@ -168,6 +193,28 @@ api.get("/suppliers", async (_req, res) => {
 
 api.post("/suppliers", async (req, res) => {
   res.status(201).json(await db.supplier.create({ data: supplierInput(req.body) }));
+});
+
+api.put("/suppliers/:id/products", async (req, res) => {
+  const id = integer(Number(req.params.id), "Supplier", 1);
+  const productIds = req.body?.productIds;
+  if (!Array.isArray(productIds) || productIds.length > 250
+    || new Set(productIds).size !== productIds.length) {
+    throw problem(400, "Choose up to 250 different products.");
+  }
+  productIds.forEach((value) => integer(value, "Product", 1));
+  await db.$transaction(async (tx) => {
+    const supplier = await tx.supplier.findUnique({ where: { id }, select: { id: true } });
+    if (!supplier) throw problem(404, "Supplier not found.");
+    const count = await tx.product.count({ where: { id: { in: productIds }, archivedAt: null } });
+    if (count !== productIds.length) throw problem(400, "Select active products.");
+    await tx.supplier.update({ where: { id }, data: { catalogConfigured: true } });
+    await tx.supplierProduct.deleteMany({ where: { supplierId: id } });
+    if (productIds.length) await tx.supplierProduct.createMany({
+      data: productIds.map((productId) => ({ supplierId: id, productId })),
+    });
+  });
+  res.sendStatus(204);
 });
 
 api.use("/import", inventoryImport);

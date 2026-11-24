@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar.jsx";
 import InventoryNavbar from "../components/InventoryNavbar.jsx";
 import { useOwnerSession } from "../ownerSession.jsx";
@@ -60,13 +59,7 @@ function sortProducts(products, sortBy) {
   return sorted;
 }
 
-function shopUser() {
-  const token = localStorage.getItem("onedepot_token");
-  if (!token) return null;
-  try { return JSON.parse(atob(token.split(".")[1])); } catch { return null; }
-}
-
-function ProductCard({ product, quantityInCart, onAddToCart, isWaitlisted, onAddToWaitlist, waitlistUserRole }) {
+function ProductCard({ product, quantityInCart, onAddToCart }) {
   const [cardHovered, setCardHovered] = useState(false);
   const inStock = product.quantity > 0;
   const canAddToCart = inStock && quantityInCart < Number(product.quantity);
@@ -121,15 +114,13 @@ function ProductCard({ product, quantityInCart, onAddToCart, isWaitlisted, onAdd
             aria-label={`Add ${product.name} to cart`}
             title={canAddToCart ? "Add to cart" : "Maximum available stock is already in your cart"}
             className="h-10 w-10 shrink-0 rounded-card bg-amber text-gunmetal font-bold hover:bg-amber/80 disabled:opacity-40 disabled:cursor-not-allowed">+</button>
-        ) : !inventoryMode && (
-          <button onClick={() => onAddToWaitlist(product)} disabled={isWaitlisted || (waitlistUserRole && waitlistUserRole !== "CUSTOMER")} className="text-[11px] font-semibold border border-gray-700 rounded-card px-3 py-1.5 hover:border-amber hover:text-amber disabled:border-olive/50 disabled:text-olive disabled:cursor-default">{isWaitlisted ? "Added to waitlist ✓" : waitlistUserRole === "CUSTOMER" ? "Add me to waitlist" : waitlistUserRole ? "Customer waitlist only" : "Log in to join waitlist"}</button>
-        )}
+        ) : null}
       </div>
     </article>
   );
 }
 
-function ProductSection({ title, products, cart, onAddToCart, waitlist, waitlistOwner, onAddToWaitlist, waitlistUserRole }) {
+function ProductSection({ title, products, cart, onAddToCart }) {
   return (
     <section className="shop-product-section">
       <h2 className="font-heading text-xl mb-6">{title}</h2>
@@ -140,9 +131,6 @@ function ProductSection({ title, products, cart, onAddToCart, waitlist, waitlist
             product={product}
             quantityInCart={cart.find((item) => item.productId === product.id)?.quantity ?? 0}
             onAddToCart={onAddToCart}
-            isWaitlisted={waitlist.some((entry) => entry.productId === product.id && entry.owner === waitlistOwner)}
-            onAddToWaitlist={onAddToWaitlist}
-            waitlistUserRole={waitlistUserRole}
           />
         ))}
       </div>
@@ -151,7 +139,6 @@ function ProductSection({ title, products, cart, onAddToCart, waitlist, waitlist
 }
 
 export default function Shop() {
-  const navigate = useNavigate();
   const { status } = useOwnerSession();
   const ownerViewingShop = status === "signed-in";
   const [products, setProducts] = useState([]);
@@ -161,9 +148,6 @@ export default function Shop() {
   const [category, setCategory] = useState("");
   const [sortBy, setSortBy] = useState("");
   const [cart, setCart] = useState(readCart);
-  const [currentShopUser] = useState(shopUser);
-  const waitlistOwner = currentShopUser?.role === "CUSTOMER" ? `user-${currentShopUser.id}` : null;
-  const [waitlist, setWaitlist] = useState(() => JSON.parse(localStorage.getItem("onedepot_waitlist") || "[]"));
 
   const requestSearch = inventoryMode ? "" : search;
   const requestCategory = inventoryMode ? "" : category;
@@ -205,15 +189,6 @@ export default function Shop() {
     }
     setCart(next);
     localStorage.setItem(cartStorageKey, JSON.stringify(next));
-  }
-
-  function addToWaitlist(product) {
-    if (!currentShopUser) { navigate("/login"); return; }
-    if (currentShopUser.role !== "CUSTOMER") return;
-    if (waitlist.some((entry) => entry.productId === product.id && entry.owner === waitlistOwner)) return;
-    const next = [...waitlist, { productId: product.id, productName: product.name, owner: waitlistOwner, addedAt: new Date().toISOString() }];
-    setWaitlist(next);
-    localStorage.setItem("onedepot_waitlist", JSON.stringify(next));
   }
 
   const query = search.trim().toLowerCase();
@@ -280,7 +255,7 @@ export default function Shop() {
 
         <div className="space-y-14">
           {visibleSections.filter((section) => section.products.length).map((section) => (
-            <ProductSection key={section.title} title={section.title} products={section.products} cart={cart} onAddToCart={ownerViewingShop ? null : addToCart} waitlist={waitlist} waitlistOwner={waitlistOwner} onAddToWaitlist={addToWaitlist} waitlistUserRole={currentShopUser?.role ?? null} />
+            <ProductSection key={section.title} title={section.title} products={section.products} cart={cart} onAddToCart={ownerViewingShop ? null : addToCart} />
           ))}
           {loadState === "loading" && <p role="status" className="text-gray-300">Loading products…</p>}
           {loadState === "error" && (

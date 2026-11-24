@@ -11,6 +11,7 @@ export function useOwnerSession() {
 export function OwnerSessionProvider({ children }) {
   const [status, setStatus] = useState(inventoryMode ? "checking" : "signed-out");
   const [repairAccount, setRepairAccount] = useState(null);
+  const [inventoryAccount, setInventoryAccount] = useState(null);
 
   useEffect(() => {
     if (!inventoryMode) return;
@@ -19,7 +20,7 @@ export function OwnerSessionProvider({ children }) {
       const { url, method } = error.config ?? {};
       if (error.response?.status === 401 && !(url === "/session" && method === "post")) {
         if (/^\/(repair-session|my-repairs|assigned-repairs)(\/|$)/.test(url ?? "")) setRepairAccount(null);
-        else setStatus("signed-out");
+        else { setStatus("signed-out"); setInventoryAccount(null); }
       }
       return Promise.reject(error);
     });
@@ -28,9 +29,10 @@ export function OwnerSessionProvider({ children }) {
       inventoryApi.get("/repair-session", { signal: check.signal }),
     ]).then(([owner, repair]) => {
       if (check.signal.aborted) return;
-      setStatus(owner.status === "fulfilled" && owner.value.status === 204 ? "signed-in"
+      setStatus(owner.status === "fulfilled" ? "signed-in"
         : owner.reason?.response?.status === 401 ? "signed-out" : "unavailable");
-      if (repair.status === "fulfilled") setRepairAccount(repair.value.data.account);
+      if (owner.status === "fulfilled") setInventoryAccount(owner.value.status === 204 ? { role: "OWNER" } : owner.value.data.account);
+      if (repair.status === "fulfilled") setRepairAccount(repair.value.data.account?.role === "STAFF" ? null : repair.value.data.account);
     });
     return () => {
       check.abort();
@@ -44,6 +46,7 @@ export function OwnerSessionProvider({ children }) {
       if (result.status !== 204) throw new Error("Owner sign-in is unavailable.");
       clearDemoSession();
       setRepairAccount(null);
+      setInventoryAccount({ role: "OWNER" });
       setStatus("signed-in");
       return true;
     } catch (error) {
@@ -54,13 +57,18 @@ export function OwnerSessionProvider({ children }) {
 
   async function signOut() {
     await inventoryApi.delete("/session");
+    setInventoryAccount(null);
+    setRepairAccount(null);
     setStatus("signed-out");
   }
 
   async function signInRepair(credentials) {
     const { data } = await inventoryApi.post("/repair-session", credentials);
     clearDemoSession();
-    setRepairAccount(data.account);
+    const staff = data.account.role === "STAFF";
+    setRepairAccount(staff ? null : data.account);
+    setInventoryAccount(staff ? data.account : null);
+    setStatus(staff ? "signed-in" : "signed-out");
   }
 
   async function signOutRepair() {
@@ -68,5 +76,5 @@ export function OwnerSessionProvider({ children }) {
     setRepairAccount(null);
   }
 
-  return <OwnerSession.Provider value={{ status, signIn, signOut, repairAccount, signInRepair, signOutRepair }}>{children}</OwnerSession.Provider>;
+  return <OwnerSession.Provider value={{ status, inventoryAccount, signIn, signOut, repairAccount, signInRepair, signOutRepair }}>{children}</OwnerSession.Provider>;
 }

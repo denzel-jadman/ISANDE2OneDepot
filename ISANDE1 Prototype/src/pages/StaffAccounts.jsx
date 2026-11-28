@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import InventoryNavbar from "../components/InventoryNavbar.jsx";
 import { inventoryApi } from "../inventoryApi.js";
 
@@ -78,6 +79,7 @@ export default function StaffAccounts() {
       </form>
       {error && <p role="alert" className="text-[#F6A59F]">{error}</p>}
       {message && <p role="status">{message}</p>}
+      <Link to="/account-recovery" className="inline-flex min-h-11 items-center text-amber underline">Help someone reset a forgotten password</Link>
       <h2 className="font-heading text-xl">Current staff</h2>
       {!accounts && !error && <p role="status">Loading staff accounts…</p>}
       {accounts?.length === 0 && <p>No staff accounts yet.</p>}

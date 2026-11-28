@@ -5,6 +5,7 @@ import InventoryNavbar from "../components/InventoryNavbar.jsx";
 import { FieldError, FormErrorSummary, useRestockingForm } from "../components/RestockingFormFeedback.jsx";
 import RestockNoteForm from "../components/RestockNoteForm.jsx";
 import SupplierCatalog from "../components/SupplierCatalog.jsx";
+import PurchaseProductPicker from "../components/PurchaseProductPicker.jsx";
 import { deliveryErrors, purchaseOrderErrors } from "../restockingValidation.js";
 import demoApi from "../api.js";
 import { inventoryApi, inventoryMode } from "../inventoryApi.js";
@@ -54,6 +55,12 @@ function formatDate(value) {
   return new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
+// Planning assumption only: supplier cost is 70% of the store selling price.
+function estimatedSupplierCost(product) {
+  if (!product || !Number.isFinite(Number(product.price))) return "";
+  return (Math.round(Math.round(Number(product.price) * 100) * 0.7) / 100).toFixed(2);
+}
+
 function purchaseOrderTotal(purchaseOrder) {
   return purchaseOrder.items.reduce((sum, item) => sum + Number(item.orderedQuantity) * Number(item.unitCost), 0);
 }
@@ -72,7 +79,8 @@ function PurchaseOrderForm({ products, suppliers, form, setForm, onSubmit, onCan
     setForm((current) => ({
       ...current,
       items: current.items.map((item, itemIndex) => itemIndex === index
-        ? { ...item, itemType: value === "__new__" ? "NEW" : "EXISTING", productId: value === "__new__" ? "" : value }
+        ? { ...item, itemType: value === "__new__" ? "NEW" : "EXISTING", productId: value === "__new__" ? "" : value,
+          ...(inventoryMode ? { unitCost: estimatedSupplierCost(products.find((product) => String(product.id) === String(value))) } : {}) }
         : item),
     }));
   }
@@ -101,10 +109,11 @@ function PurchaseOrderForm({ products, suppliers, form, setForm, onSubmit, onCan
       <div>
         <h2 className="font-heading text-xl mb-1">New purchase order</h2>
         <p className="text-sm text-gray-300">
-          Choose a supplier, then enter the quantity and supplier cost for each product. Fields marked * are required.
+          Choose a supplier and product, then enter the quantity. Fields marked * are required.
         </p>
       </div>
 
+      {inventoryMode && <p className="text-sm text-gray-300">Supplier costs start at an assumed 70% of the store selling price. For example, a ₱1,000 item costs an estimated ₱700 to buy. You can edit each cost to match the supplier’s quote before saving.</p>}
       <FormErrorSummary errors={feedback.errors} />
       <div className="grid md:grid-cols-2 gap-4">
         {inventoryMode ? (
@@ -158,13 +167,14 @@ function PurchaseOrderForm({ products, suppliers, form, setForm, onSubmit, onCan
               </div>
               <div className="md:col-span-6">
                 <label htmlFor={`purchase-product-${index}`} className={labelClass}>{inventoryMode ? "Product *" : "Product or item type *"}</label>
-                <select {...feedback.field(`purchase-product-${index}`)} required value={item.itemType === "NEW" ? "__new__" : item.productId}
+                {inventoryMode ? <PurchaseProductPicker key={form.supplierId} {...feedback.field(`purchase-product-${index}`)}
+                  products={availableProducts} value={item.productId} onChange={(value) => selectProduct(index, value)} /> : <select {...feedback.field(`purchase-product-${index}`)} required value={item.itemType === "NEW" ? "__new__" : item.productId}
                   onChange={(event) => selectProduct(index, event.target.value)}
                   className={`mt-1 w-full bg-panel border border-gray-700 rounded-card px-3 py-2 ${inputText}`}>
                   <option value="">Select a product</option>
                   {availableProducts.map((product) => <option key={product.id} value={product.id}>{product.sku} — {product.name} ({product.quantity} in stock)</option>)}
                   {!inventoryMode && <option value="__new__">+ New product not in catalog</option>}
-                </select>
+                </select>}
                 <FieldError errors={feedback.errors} id={`purchase-product-${index}`} />
                 {inventoryMode && supplier?.catalogConfigured && !availableProducts.length && index === 0 &&
                   <p className="mt-2 text-sm text-gray-300">This supplier has no products assigned yet. Add the products in Products, then select them under Manage supplier products above.</p>}
@@ -190,6 +200,10 @@ function PurchaseOrderForm({ products, suppliers, form, setForm, onSubmit, onCan
               <div className="md:col-span-1 flex items-end">
                 <button type="button" aria-label={`Remove line ${index + 1}`} disabled={form.items.length === 1} onClick={() => removeItem(index)} className="w-full px-2 py-2 text-[#F6A59F] text-sm font-semibold disabled:opacity-40">Remove</button>
               </div>
+              {inventoryMode && item.productId && <p className="md:col-span-12 text-sm text-gray-300">
+                Store selling price: ₱{Number(products.find((product) => String(product.id) === String(item.productId))?.price || 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
+                <span className="block mt-1 font-semibold text-amber" aria-live="polite">Item subtotal: ₱{((Number(item.orderedQuantity) || 0) * (Number(item.unitCost) || 0)).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              </p>}
               {item.itemType === "NEW" && (
                 <div className="md:col-span-12 border-t border-gray-700 pt-3 mt-1">
                   <p className="text-xs text-amber font-semibold mb-3">New catalog product details</p>
@@ -214,7 +228,7 @@ function PurchaseOrderForm({ products, suppliers, form, setForm, onSubmit, onCan
       </label>
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-gray-700 pt-5">
-        <p className="font-mono-data text-sm text-gray-300">Estimated total: <span className="text-amber font-bold">PHP {estimatedTotal.toLocaleString()}</span></p>
+        <p className="font-mono-data text-sm text-gray-300">Estimated total: <span className="text-amber font-bold">PHP {estimatedTotal.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></p>
         <div className="flex gap-3">
           <button type="button" onClick={onCancel} className="px-4 py-2 rounded-card bg-gray-700 text-sm font-semibold hover:bg-gray-600">Cancel</button>
           <button type="submit" className="px-4 py-2.5 rounded-card bg-amber text-gunmetal text-sm font-bold hover:bg-amber/80 disabled:opacity-50">
@@ -460,10 +474,10 @@ export default function Restocking() {
         return;
       }
       setPurchaseOrderForm({ ...emptyPurchaseOrder, supplierId: String(suggestion.suppliers[0].id),
-        items: [{ ...emptyPurchaseOrderItem(), productId: String(suggestion.id), orderedQuantity: String(suggestion.suggestedQuantity) }] });
+        items: [{ ...emptyPurchaseOrderItem(), productId: String(suggestion.id), orderedQuantity: String(suggestion.suggestedQuantity), unitCost: estimatedSupplierCost(products.find((product) => String(product.id) === String(suggestion.id))) }] });
       setShowCreateForm(true);
       setActiveTab("purchase-orders");
-      setSuccess("Suggested quantity filled in. Check the supplier and quantity, then enter the supplier cost before saving.");
+      setSuccess("Suggested quantity and estimated supplier cost filled in. Check the supplier, quantity, and cost before saving.");
     }).catch(() => {
       if (!controller.signal.aborted) setError("Could not check the reorder suggestion. Return to Stock alerts and try again.");
     });

@@ -15,12 +15,20 @@ function signature(value) {
 
 export async function accountFrom(req) {
   const entry = req.headers.cookie?.split(";").map((value) => value.trim()).find((value) => value.startsWith(cookie + "="));
-  const [id, expires, digest, extra] = entry?.slice(cookie.length + 1).split(".") ?? [];
-  if (extra !== undefined || !/^\d{1,10}$/.test(id ?? "") || Number(id) > 2147483647
+  const parts = entry?.slice(cookie.length + 1).split(".") ?? [];
+  const [id, expires] = parts;
+  const version = parts.length === 4 ? parts[2] : "0";
+  const digest = parts.length === 4 ? parts[3] : parts[2];
+  const value = parts.length === 4 ? `${id}.${expires}.${version}` : `${id}.${expires}`;
+  if (![3, 4].includes(parts.length) || !/^\d{1,10}$/.test(id ?? "") || Number(id) > 2147483647
     || !/^\d{13}$/.test(expires ?? "") || Number(expires) <= Date.now()
+    || !/^\d{1,10}$/.test(version) || Number(version) > 2147483647
     || !/^[0-9a-f]{64}$/.test(digest ?? "")
-    || !timingSafeEqual(Buffer.from(digest, "hex"), signature(`${id}.${expires}`))) return null;
-  return db.repairAccount.findUnique({ where: { id: Number(id), active: true }, select: fields });
+    || !timingSafeEqual(Buffer.from(digest, "hex"), signature(value))) return null;
+  const account = await db.repairAccount.findUnique({ where: { id: Number(id), active: true }, select: { ...fields, sessionVersion: true } });
+  if (!account || account.sessionVersion !== Number(version)) return null;
+  const { sessionVersion, ...publicAccount } = account;
+  return publicAccount;
 }
 
 export function requireRepairRole(role) {
@@ -45,7 +53,7 @@ export async function startRepairSession(req, res) {
     const [salt, stored] = account?.passwordHash.split(":") ?? ["0".repeat(32), "0".repeat(64)];
     const calculated = await derive(password, salt, 32);
     if (account?.active && timingSafeEqual(Buffer.from(stored, "hex"), calculated)) {
-      const value = `${account.id}.${Date.now() + lifetime}`;
+      const value = `${account.id}.${Date.now() + lifetime}.${account.sessionVersion}`;
       res.clearCookie("onedepot_inventory", options);
       res.cookie(cookie, `${value}.${signature(value).toString("hex")}`, { ...options, maxAge: lifetime });
       const { id, name, role } = account;
@@ -102,11 +110,7 @@ async function createAccount(body, res) {
     throw problem(400, "Enter a valid email address different from the owner’s email.");
   }
   if (!["CUSTOMER", "GUNSMITH", "STAFF"].includes(role)) throw problem(400, "Choose a valid account type.");
-  if (typeof password !== "string" || password.length < 12 || password.length > 128) {
-    throw problem(400, "Enter a password of 12 to 128 characters.");
-  }
-  const salt = randomBytes(16).toString("hex");
-  const passwordHash = salt + ":" + (await derive(password, salt, 32)).toString("hex");
+  const passwordHash = await passwordHashFor(password);
   try {
     const account = await db.repairAccount.create({
       data: { name: requiredText(name, "Name", 160), email: normalizedEmail, role, passwordHash },
@@ -117,4 +121,12 @@ async function createAccount(body, res) {
     if (error.code === "P2002") throw problem(409, "This email already has an account. Sign in with your password.");
     throw error;
   }
+}
+
+export async function passwordHashFor(password) {
+  if (typeof password !== "string" || password.length < 12 || password.length > 128) {
+    throw problem(400, "Enter a password of 12 to 128 characters.");
+  }
+  const salt = randomBytes(16).toString("hex");
+  return salt + ":" + (await derive(password, salt, 32)).toString("hex");
 }

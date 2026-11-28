@@ -1,0 +1,17 @@
+ALTER TABLE `StockMovement` ADD COLUMN `note` VARCHAR(1000) NULL,
+MODIFY `kind` ENUM('OPENING', 'ADJUSTMENT', 'RESTOCK', 'ORDER_CONFIRMED', 'WALK_IN_SALE', 'REPAIR_PART_SALE', 'SALE_VOID') NOT NULL;
+ALTER TABLE `WalkInSale` ADD COLUMN `voidedAt` DATETIME(3) NULL,
+ADD COLUMN `voidReason` VARCHAR(1000) NULL, ADD COLUMN `voidedBy` VARCHAR(254) NULL;
+ALTER TABLE `RepairPayment` ADD COLUMN `voidedAt` DATETIME(3) NULL,
+ADD COLUMN `voidReason` VARCHAR(1000) NULL, ADD COLUMN `voidedBy` VARCHAR(254) NULL;
+ALTER TABLE `RepairAccount` ADD COLUMN `sessionVersion` INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE `PasswordReset` (
+  `id` INTEGER NOT NULL AUTO_INCREMENT, `accountId` INTEGER NOT NULL,
+  `tokenHash` CHAR(64) NOT NULL, `expiresAt` DATETIME(3) NOT NULL,
+  `usedAt` DATETIME(3) NULL, `requestedBy` VARCHAR(254) NOT NULL,
+  `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  UNIQUE INDEX `PasswordReset_tokenHash_key` (`tokenHash`),
+  INDEX `PasswordReset_accountId_id_idx` (`accountId`, `id`),
+  PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE `PasswordReset` ADD CONSTRAINT `PasswordReset_accountId_fkey` FOREIGN KEY (`accountId`) REFERENCES `RepairAccount` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE;

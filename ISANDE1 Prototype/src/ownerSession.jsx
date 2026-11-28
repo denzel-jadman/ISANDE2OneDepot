@@ -19,7 +19,7 @@ export function OwnerSessionProvider({ children }) {
     const interceptor = inventoryApi.interceptors.response.use(undefined, (error) => {
       const { url, method } = error.config ?? {};
       if (error.response?.status === 401 && !(url === "/session" && method === "post")) {
-        if (/^\/(repair-session|my-repairs|assigned-repairs)(\/|$)/.test(url ?? "")) setRepairAccount(null);
+        if (/^\/(repair-session|my-repairs|my-orders|assigned-repairs)(\/|$)/.test(url ?? "") || ((url === "/checkout" || url === "/customer-requests") && method === "post")) setRepairAccount(null);
         else { setStatus("signed-out"); setInventoryAccount(null); }
       }
       return Promise.reject(error);

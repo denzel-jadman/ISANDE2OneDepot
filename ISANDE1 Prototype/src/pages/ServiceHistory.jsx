@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import InventoryNavbar from "../components/InventoryNavbar.jsx";
+import SearchableSelect from "../components/SearchableSelect.jsx";
 import { RecordedRepairParts } from "../components/RepairParts.jsx";
 import { CustomerBill } from "../components/RepairBilling.jsx";
 import { inventoryApi } from "../inventoryApi.js";
@@ -31,6 +32,10 @@ export default function ServiceHistory() {
     return () => controller.abort();
   }, [refresh]);
   const search = query.trim().toLowerCase();
+  const customerOptions = [
+    { value: "walkin", label: "Walk-in records without an account" },
+    ...accounts.map((account) => ({ value: String(account.id), label: account.name, description: account.email })),
+  ];
   const shown = (tickets ?? []).filter((t) => customer && (customer === "walkin" ? !t.customerId : String(t.customerId) === customer)
     && `${t.customerName} ${t.item} ${t.issue} ${t.diagnosis ?? ""} ${t.workDone ?? ""} SVC-${String(t.id).padStart(4, "0")}`.toLowerCase().includes(search));
   return <>
@@ -38,12 +43,11 @@ export default function ServiceHistory() {
     <main className="mx-auto max-w-3xl space-y-4 px-5 py-7">
       <h1 className="font-heading text-3xl">Service history</h1>
       <p className="text-gray-300">Review past and current jobs, work performed, parts, and approved bills. Account-linked history uses the customer’s account, not just their name.</p>
-      <label className="block font-semibold">Customer history
-        <select aria-label="Customer history" className={control} value={customer} onChange={(e) => { setParams(e.target.value ? { customer: e.target.value } : {}); setQuery(""); }}>
-          <option value="">Select a customer</option><option value="walkin">Walk-in records without an account</option>
-          {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.email})</option>)}
-        </select>
-      </label>
+      <SearchableSelect id="history-customer" label="Customer history" options={customerOptions} value={customer}
+        onChange={(value) => { setParams(value ? { customer: value } : {}, { replace: true }); setQuery(""); }}
+        placeholder="Select or type a customer name / email" describedBy="history-customer-help"
+        emptyMessage="No matching customers. Clear the search to browse all customers or choose Walk-in records." />
+      <p id="history-customer-help" className="text-sm text-gray-300">Choose from the dropdown or type a name or email in the same field. Check the email when customers have the same name. For customers without an account, choose Walk-in records.</p>
       {customer === "walkin" && <p className="text-amber">Walk-in records are separate tickets. Matching names may belong to different people; confirm the ticket details with the customer.</p>}
       <label className="block font-semibold">Search selected history
         <input className={control} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Item, issue, work performed, name, or ticket number" />

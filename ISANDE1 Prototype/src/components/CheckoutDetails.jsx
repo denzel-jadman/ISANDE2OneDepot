@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useOwnerSession } from "../ownerSession.jsx";
 import { inventoryApi } from "../inventoryApi.js";
 
 const control = "mt-1 w-full rounded-card border border-gray-700 bg-gunmetal px-3 py-2.5 text-base";
@@ -17,7 +19,9 @@ async function requestIdFor(payload) {
 }
 
 export default function CheckoutDetails({ cart, ready, onCartChanged, onContinue, onCancel }) {
-  const [contact, setContact] = useState({ name: "", phone: "", deliveryAddress: "", note: "" });
+  const { repairAccount } = useOwnerSession();
+  const navigate = useNavigate();
+  const [contact, setContact] = useState({ name: repairAccount?.name ?? "", phone: "", deliveryAddress: "", note: "" });
   const [settings, setSettings] = useState(null);
   const [quoteError, setQuoteError] = useState("");
   const [refreshQuote, setRefreshQuote] = useState(0);
@@ -80,11 +84,12 @@ export default function CheckoutDetails({ cart, ready, onCartChanged, onContinue
     };
 
     try {
-      const requestId = await requestIdFor(payload);
+      const requestId = await requestIdFor({ customerId: repairAccount?.id, ...payload });
       await inventoryApi.post("/checkout", { ...payload, requestId });
       sessionStorage.removeItem(requestKey);
       onContinue(requestId);
     } catch (err) {
+      if (err.response?.status === 401) { navigate("/login?returnTo=checkout"); return; }
       if (err.response?.data?.code === "CART_CHANGED") onCartChanged();
       if (err.response?.data?.code === "FEE_CHANGED") {
         setSettings(null);

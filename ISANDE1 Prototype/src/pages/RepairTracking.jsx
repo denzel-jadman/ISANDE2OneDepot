@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import InventoryNavbar from "../components/InventoryNavbar.jsx";
 import Navbar from "../components/Navbar.jsx";
+import AccountPicker from "../components/AccountPicker.jsx";
 import RepairParts, { RecordedRepairParts } from "../components/RepairParts.jsx";
 import { inventoryApi } from "../inventoryApi.js";
 import RepairBilling, { CustomerBill, paymentState } from "../components/RepairBilling.jsx";
@@ -72,10 +73,6 @@ export function CustomerRepairTracking({ trackingKey }) {
       </main>
     </>
   );
-}
-
-function AccountOptions({ accounts }) {
-  return accounts.map(({ id, name, email }) => <option key={id} value={id}>{name} ({email})</option>);
 }
 
 function CreateRepairAccount({ onCreated, open, setOpen, staff = false }) {
@@ -169,15 +166,17 @@ function RepairCard({ ticket, gunsmiths, busy, advance, assign, save, staff = fa
       {(!staff || ticket.status === "READY_FOR_PICKUP") && actions[ticket.status] && <button type="button" className={button} disabled={busy || (ticket.status === "READY_FOR_PICKUP" && !paymentState(ticket).fullyPaid)}
         onClick={() => advance(ticket)}>{actions[ticket.status]}</button>}
     </div>
+    {ticket.status === "READY_FOR_PICKUP" && !paymentState(ticket).fullyPaid && <p className="text-sm text-[#F6A59F]">
+      Pickup is locked: {ticket.approvedTotal == null ? "the owner must approve the final bill first. Check Bill and payments above for any issue blocking approval." : "record the full remaining payment in Bill and payments before releasing this unit."}
+    </p>}
     {!staff && !!gunsmiths.length && ["RECEIVED", "IN_REPAIR"].includes(ticket.status) && <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
       event.preventDefault();
       assign(ticket, Number(gunsmith));
     }}>
-      <label className="block text-sm font-semibold">Gunsmith for this ticket
-        <select className={input} value={gunsmith} onChange={(event) => setGunsmith(event.target.value)}>
-          <option value="">Select gunsmith</option><AccountOptions accounts={gunsmiths} />
-        </select>
-      </label>
+      <div className="min-w-0 flex-1">
+        <AccountPicker id={`repair-gunsmith-${ticket.id}`} label="Gunsmith for this ticket" accounts={gunsmiths}
+          emptyOption="Select gunsmith" value={gunsmith} onChange={setGunsmith} disabled={busy} />
+      </div>
       <button className={button} disabled={busy || !gunsmith || Number(gunsmith) === ticket.gunsmithId}>Assign gunsmith</button>
     </form>}
     {copied && <p role="status">Private link copied.</p>}
@@ -231,7 +230,7 @@ export function OwnerRepairTickets() {
       setStatus(message);
       return true;
     } catch (err) {
-      onFailure?.(err.response?.status);
+      onFailure?.(err.response?.status, err.response?.data?.error);
       setError(err.response?.data?.error ?? "Could not confirm the update. Try the same action again.");
       return false;
     } finally {
@@ -288,12 +287,11 @@ export function OwnerRepairTickets() {
           <h2 className="font-heading text-xl">New repair ticket</h2>
           <fieldset disabled={busy || !tickets} className="space-y-3">
             <label className="block font-semibold">Service type<select className={input} value={form.jobType} onChange={(e) => setForm({ ...form, jobType: e.target.value })}><option value="REPAIR">Repair</option><option value="UPGRADE">Upgrade</option><option value="BUILD">Build a unit</option></select></label>
-            <label className="block font-semibold">Customer account
-              <select className={input} value={form.customerId}
-                onChange={(event) => setForm({ ...form, customerId: event.target.value })}>
-                <option value="">Walk-in without an account</option><AccountOptions accounts={customers} />
-              </select>
-            </label>
+            <AccountPicker id="repair-customer-account" label="Customer account" accounts={customers}
+              emptyOption="Walk-in without an account" value={form.customerId} disabled={busy}
+              onChange={(customerId) => setForm((current) => ({ ...current, customerId, customerName: "" }))}
+              describedBy="repair-customer-help" />
+            <p id="repair-customer-help" className="text-sm text-gray-300">Type a name or email and choose the matching account. For customers without an account, choose Walk-in without an account.</p>
             {!form.customerId && <button type="button" className="min-h-11 text-amber underline"
               onClick={() => {
                 setShowAccountForm(true);
@@ -303,12 +301,9 @@ export function OwnerRepairTickets() {
               <input required maxLength={160} className={input} value={form.customerName}
                 onChange={(event) => setForm({ ...form, customerName: event.target.value })} />
             </label>}
-            {!staff && <label className="block font-semibold">Assign a gunsmith (optional)
-              <select className={input} value={form.gunsmithId}
-                onChange={(event) => setForm({ ...form, gunsmithId: event.target.value })}>
-                <option value="">Assign later</option><AccountOptions accounts={gunsmiths} />
-              </select>
-            </label>}
+            {!staff && <AccountPicker id="repair-intake-gunsmith" label="Assign a gunsmith (optional)" accounts={gunsmiths}
+              emptyOption="Assign later" value={form.gunsmithId} disabled={busy}
+              onChange={(gunsmithId) => setForm((current) => ({ ...current, gunsmithId }))} />}
             {staff && <p className="text-sm text-gray-300">The owner will assign a gunsmith after intake.</p>}
             <label className="block font-semibold">Item
               <input required maxLength={160} className={input} value={form.item}

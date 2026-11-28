@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar.jsx";
+import AccountPicker from "../components/AccountPicker.jsx";
 import api from "../api.js";
 
 const statusInfo = {
@@ -50,6 +51,11 @@ export default function Repairs() {
   async function createTicket(event) {
     event.preventDefault();
     setError(""); setSuccess("");
+    if (!form.customerId) {
+      setError("Choose a customer account from the matching results.");
+      document.getElementById("demo-repair-customer")?.focus();
+      return;
+    }
     try {
       const { data } = await api.post("/service-tickets", form);
       navigate(`/repairs/${data.id}`);
@@ -118,7 +124,11 @@ export default function Repairs() {
           <form onSubmit={createTicket} className="bg-panel border border-gray-700 rounded-card p-5 mb-7 space-y-4">
             <div><h2 className="font-heading text-xl">Customer repair intake</h2><p className="text-xs text-gray-400 mt-1">The owner records the item and reported problem when the customer arrives.</p></div>
             <div className="grid md:grid-cols-2 gap-4">
-              <label className="text-xs text-gray-400">Customer *<select required value={form.customerId} onChange={(event) => setForm({ ...form, customerId: event.target.value })} className="mt-1 w-full bg-gunmetal border border-gray-700 rounded-card px-3 py-2.5 text-sm focus:outline-none focus:border-amber"><option value="">Select a customer</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}{customer.phone ? ` — ${customer.phone}` : ""}</option>)}</select>{customers.length === 0 && <span className="block text-warning mt-1">Create the customer record first.</span>}</label>
+              <div>
+                <AccountPicker id="demo-repair-customer" label="Customer *" accounts={customers} required
+                  value={String(form.customerId)} onChange={(customerId) => setForm((current) => ({ ...current, customerId }))} />
+                {customers.length === 0 && <p className="mt-1 text-warning">Create the customer record first.</p>}
+              </div>
               <label className="text-xs text-gray-400">Item being repaired *<input required value={form.unitType} onChange={(event) => setForm({ ...form, unitType: event.target.value })} placeholder="e.g., GBB pistol — M9 Elite" className="mt-1 w-full bg-gunmetal border border-gray-700 rounded-card px-3 py-2.5 text-sm focus:outline-none focus:border-amber" /></label>
             </div>
             <label className="text-xs text-gray-400 block">Issue reported by customer *<textarea required value={form.issueReported} onChange={(event) => setForm({ ...form, issueReported: event.target.value })} placeholder="Describe what is wrong with the item" rows="3" className="mt-1 w-full bg-gunmetal border border-gray-700 rounded-card px-3 py-2 text-sm focus:outline-none focus:border-amber" /></label>

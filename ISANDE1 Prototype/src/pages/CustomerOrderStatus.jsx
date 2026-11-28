@@ -5,7 +5,7 @@ import { inventoryApi } from "../inventoryApi.js";
 
 const money = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
 
-function currentStage(order) {
+export function currentStage(order) {
   if (order.completedAt) return ["Delivered", "The shop marked your delivery complete."];
   if (order.confirmedAt && order.driverLink) return ["Out for delivery", "Your Maxim rider is on the way. Open the driver link for delivery updates."];
   if (order.confirmedAt) return ["Order confirmed", "The shop verified your receipt and will prepare your order and book a Maxim rider."];

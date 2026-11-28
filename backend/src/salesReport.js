@@ -28,7 +28,7 @@ export async function dailySalesReport(req, res) {
         COUNT(DISTINCT s.id) AS transactions, SUM(i.price * i.quantity) AS amount
       FROM WalkInSale s
       JOIN WalkInSaleItem i ON i.saleId = s.id
-      WHERE s.createdAt >= ${start} AND s.createdAt < ${end}
+      WHERE s.createdAt >= ${start} AND s.createdAt < ${end} AND s.voidedAt IS NULL
       GROUP BY day, channel
       UNION ALL
       SELECT DATE_FORMAT(DATE_ADD(o.completedAt, INTERVAL 8 HOUR), '%Y-%m-%d') AS day,
@@ -45,7 +45,7 @@ export async function dailySalesReport(req, res) {
       FROM (
         SELECT i.productId, i.name, i.sku, i.quantity, i.price * i.quantity AS amount
         FROM WalkInSale s JOIN WalkInSaleItem i ON i.saleId = s.id
-        WHERE s.createdAt >= ${start} AND s.createdAt < ${end}
+        WHERE s.createdAt >= ${start} AND s.createdAt < ${end} AND s.voidedAt IS NULL
         UNION ALL
         SELECT i.productId, i.name, i.sku, i.quantity, i.price * i.quantity AS amount
         FROM CustomerOrderRequest o JOIN CustomerOrderRequestItem i ON i.orderRequestId = o.id

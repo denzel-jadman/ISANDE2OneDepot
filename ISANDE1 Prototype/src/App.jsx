@@ -15,6 +15,7 @@ import ServiceTicket from "./pages/ServiceTicket.jsx";
 import ProductManagement from "./pages/ProductManagement.jsx";
 import Settings from "./pages/Settings.jsx";
 import MyOrders from "./pages/MyOrders.jsx";
+import CustomerOrders from "./pages/CustomerOrders.jsx";
 import Repairs from "./pages/Repairs.jsx";
 import { AccountRepairs, CustomerRepairTracking, OwnerRepairTickets } from "./pages/RepairTracking.jsx";
 import Customers from "./pages/Customers.jsx";
@@ -24,7 +25,9 @@ import Restocking from "./pages/Restocking.jsx";
 import StaffStock from "./pages/StaffStock.jsx";
 import StockAlertsPage from "./pages/StockAlerts.jsx";
 import ServiceHistory from "./pages/ServiceHistory.jsx";
+import GunsmithPayouts from "./pages/GunsmithPayouts.jsx";
 import StaffAccounts from "./pages/StaffAccounts.jsx";
+import AccountRecovery, { ForgotPassword, ResetPassword } from "./pages/PasswordRecovery.jsx";
 
 function CustomerShopRoute({ children }) {
   const token = localStorage.getItem("onedepot_token");
@@ -67,13 +70,17 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={status === "signed-in" ? <OwnerHome /> : <CustomerShopRoute><Shop /></CustomerShopRoute>} />
       <Route path="/login" element={<Login />} />
+      {inventoryMode && <Route path="/forgot-password" element={<ForgotPassword />} />}
+      {inventoryMode && <Route path="/reset-password" element={<ResetPassword />} />}
+      {inventoryMode && <Route path="/account-recovery" element={<OwnerRoute><AccountRecovery /></OwnerRoute>} />}
       {inventoryMode && <Route path="/shop" element={<Shop />} />}
       <Route path="/cart" element={<CustomerShopRoute><Cart /></CustomerShopRoute>} />
       <Route path="/checkout" element={inventoryMode ? <Navigate to="/cart" replace /> : <CustomerShopRoute><Checkout /></CustomerShopRoute>} />
       {inventoryMode && <Route path="/order-status" element={<CustomerOrderStatus key={hash} orderKey={hash.slice(1)} />} />}
-      <Route path="/orders" element={<MyOrders />} />
+      <Route path="/orders" element={inventoryMode ? repairAccount?.role === "CUSTOMER" ? <CustomerOrders /> : <Navigate to="/login" replace state={{ returnTo: "/orders" }} /> : <MyOrders />} />
       {inventoryMode && <Route path="/order-requests" element={<OwnerRoute><OrderRequests /></OwnerRoute>} />}
       {inventoryMode && <Route path="/walk-in-sales" element={<OwnerRoute allowStaff><WalkInSales /></OwnerRoute>} />}
+      {inventoryMode && <Route path="/gunsmith-payouts" element={<OwnerRoute><GunsmithPayouts /></OwnerRoute>} />}
       {inventoryMode && <Route path="/staff-accounts" element={<OwnerRoute><StaffAccounts /></OwnerRoute>} />}
       {inventoryMode && <Route path="/stock-alerts" element={<OwnerRoute><StockAlertsPage /></OwnerRoute>} />}
       <Route path="/dashboard" element={inventoryMode ? <OwnerRoute><Navigate to="/order-requests" replace /></OwnerRoute> : <Dashboard />} />

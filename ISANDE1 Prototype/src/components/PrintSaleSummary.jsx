@@ -22,6 +22,7 @@ export default function PrintSaleSummary({ sale }) {
     {printing && createPortal(<section id="sale-summary-document">
       <h1>Justin’s Hobby Depot</h1><h2>Purchase summary</h2>
       <p>{sale.reference}</p>
+      {sale.voidedAt && <p><strong>VOIDED — excluded from sales totals.</strong> {sale.voidReason}</p>}
       <p>{new Date(sale.createdAt).toLocaleString("en-PH", { timeZone: "Asia/Manila" })} · Philippine time</p>
       <table><thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead>
         <tbody>{sale.items.map((item) => <tr key={item.id}><td>{item.name}<br /><small>{item.sku}</small></td><td>{item.quantity}</td><td>{money.format(item.price)}</td><td>{money.format(Number(item.price) * item.quantity)}</td></tr>)}</tbody>

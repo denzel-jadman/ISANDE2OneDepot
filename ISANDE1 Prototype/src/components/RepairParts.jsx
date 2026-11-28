@@ -5,11 +5,11 @@ const money = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP
 const input = "mt-1 w-full rounded-card border border-gray-700 bg-gunmetal p-3";
 
 export function RecordedRepairParts({ sales = [] }) {
-  if (!sales.length) return null;
+  if (!sales.some((sale) => !sale.voidedAt)) return null;
   return <section className="space-y-2 rounded-card bg-gunmetal p-3">
     <h3 className="font-semibold">Parts recorded</h3>
     <ul className="space-y-1 text-sm">
-      {sales.flatMap(({ items }) => items.map((item) => <li key={item.id} className="flex flex-wrap justify-between gap-x-3">
+      {sales.filter((sale) => !sale.voidedAt).flatMap(({ items }) => items.map((item) => <li key={item.id} className="flex flex-wrap justify-between gap-x-3">
         <span>{item.quantity} × {item.name}</span>
         <span>{money.format(Number(item.price) * item.quantity)}</span>
       </li>))}

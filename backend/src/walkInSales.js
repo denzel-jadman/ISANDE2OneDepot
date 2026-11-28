@@ -5,8 +5,8 @@ import { integer, problem } from "./inventory.js";
 const include = { items: { orderBy: { id: "asc" } } };
 const pageSize = 20;
 
-function saleSummary({ id, createdAt, items }) {
-  return { id, createdAt, reference: `SALE-${String(id).padStart(4, "0")}`, items };
+function saleSummary({ id, createdAt, items, voidedAt, voidReason, voidedBy }) {
+  return { id, createdAt, voidedAt, voidReason, voidedBy, reference: `SALE-${String(id).padStart(4, "0")}`, items };
 }
 
 export async function listWalkInSales(req, res) {

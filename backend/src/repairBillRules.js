@@ -10,9 +10,12 @@ export function pesos(value) {
   if (value < 0n || value > 999999999999n) throw problem(400, "The bill exceeds the supported amount.");
   return `${value / 100n}.${String(value % 100n).padStart(2, "0")}`;
 }
-export function paid(ticket) { return ticket.payments.reduce((sum, p) => sum + cents(p.amount), 0n); }
+export function paid(ticket) {
+  return ticket.payments.filter((payment) => !payment.voidedAt).reduce((sum, p) => sum + cents(p.amount), 0n)
+    - (ticket.refunds ?? []).reduce((sum, refund) => sum + cents(refund.amount), 0n);
+}
 export function billTotal(ticket) {
-  return ticket.partSales.reduce((sum, sale) => sum + sale.items.reduce((amount, item) => amount + cents(item.price) * BigInt(item.quantity), 0n), cents(ticket.serviceFee));
+  return ticket.partSales.filter((sale) => !sale.voidedAt).reduce((sum, sale) => sum + sale.items.reduce((amount, item) => amount + cents(item.price) * BigInt(item.quantity), 0n), cents(ticket.serviceFee));
 }
 export function requireBuildDeposit(ticket) {
   if (ticket.jobType === "BUILD" && (ticket.quoteTotal == null || paid(ticket) < (cents(ticket.quoteTotal) + 1n) / 2n)) {

@@ -1,11 +1,14 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import express from "express";
 import { db } from "./db.js";
+import { listGunsmithPayouts, recordGunsmithPayout } from "./gunsmithPayouts.js";
+import { voidSale, voidRepairPayment } from "./corrections.js";
+import { recoveryAccounts, issuePasswordReset, resetPassword } from "./passwordRecovery.js";
 import { createProduct, integer, problem, productInput, supplierInput } from "./inventory.js";
 import { inventoryImport } from "./inventoryImport.js";
 import { restocking } from "./restocking.js";
 import { listWalkInSales, recordRepairParts, recordWalkInSale } from "./walkInSales.js";
-import { approveRepairBill, recordRepairPayment } from "./repairBilling.js";
+import { approveRepairBill, recordRepairPayment, recordRepairRefund } from "./repairBilling.js";
 import { dailySalesReport } from "./salesReport.js";
 import { listStockAlerts } from "./stockAlerts.js";
 import {
@@ -18,7 +21,7 @@ import {
 } from "./repairAccounts.js";
 import {
   checkoutSettings, completeCustomerRequest, confirmCustomerRequest, customerOrderStatus,
-  listCustomerRequests, ownerPaymentProof, requestReplacementProof, reviewCustomerRequest,
+  listCustomerRequests, myCustomerOrders, ownerPaymentProof, requestReplacementProof, reviewCustomerRequest,
   shareDriverLink, startCustomerCheckout, submitCustomerRequest, submitPaymentProof,
 } from "./customerRequests.js";
 
@@ -61,11 +64,13 @@ api.get("/catalog", async (_req, res) => {
   res.json(products);
 });
 
-api.post("/customer-requests", submitCustomerRequest);
+api.post("/customer-requests", requireRepairRole("CUSTOMER"), submitCustomerRequest);
 api.get("/checkout/settings", checkoutSettings);
 api.get("/checkout/status", customerOrderStatus);
-api.post("/checkout", startCustomerCheckout);
+api.post("/checkout", requireRepairRole("CUSTOMER"), startCustomerCheckout);
+api.get("/my-orders", requireRepairRole("CUSTOMER"), myCustomerOrders);
 api.get("/repairs/status", repairStatus);
+api.post("/password-reset", resetPassword);
 api.get("/repair-session", getRepairSession);
 api.post("/repair-session", startRepairSession);
 api.post("/customer-accounts", registerCustomer);
@@ -117,12 +122,20 @@ api.patch("/staff-accounts/:id/access", setStaffAccess);
 api.get("/customer-requests", listCustomerRequests);
 api.get("/walk-in-sales", listWalkInSales);
 api.post("/walk-in-sales", recordWalkInSale);
+api.patch("/sales/:id/void", voidSale);
+api.patch("/repairs/:ticketId/parts/:id/void", voidSale);
+api.get("/gunsmith-payouts", listGunsmithPayouts);
+api.post("/gunsmith-payouts", recordGunsmithPayout);
+api.get("/account-recovery", recoveryAccounts);
+api.post("/account-recovery", issuePasswordReset);
 api.get("/reports/daily-sales", dailySalesReport);
 api.get("/stock-alerts", listStockAlerts);
 api.get("/repairs", listRepairTickets);
 api.post("/repairs", createRepairTicket);
 api.patch("/repairs/:id/bill", approveRepairBill);
 api.post("/repairs/:id/payments", recordRepairPayment);
+api.post("/repairs/:id/refunds", recordRepairRefund);
+api.patch("/repairs/:id/payments/:paymentId/void", voidRepairPayment);
 api.patch("/repairs/:id/advance", advanceRepairTicket);
 api.patch("/repairs/:id/gunsmith", assignGunsmith);
 api.get("/repair-accounts", listRepairAccounts);

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import api from "../api.js";
 import BackLink from "../components/BackLink.jsx";
 import { inventoryApi, inventoryMode } from "../inventoryApi.js";
@@ -22,10 +22,11 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { status, signIn, repairAccount, signInRepair } = useOwnerSession();
+  const checkoutReturn = new URLSearchParams(location.search).get("returnTo") === "checkout";
   const returnTo = ["/products", "/restocking", "/order-requests", "/walk-in-sales", "/reports", "/repair-tickets", "/service-history"].includes(location.state?.returnTo) ? location.state.returnTo : "/";
 
   if (status === "signed-in") return <Navigate to={returnTo} replace state={{ backTo: "/" }} />;
-  if (inventoryMode && repairAccount) return <Navigate to={repairAccount.role === "GUNSMITH" ? "/assigned-repairs" : "/my-repairs"} replace />;
+  if (inventoryMode && repairAccount) return <Navigate to={repairAccount.role === "GUNSMITH" ? "/assigned-repairs" : checkoutReturn ? "/cart?checkout=1" : location.state?.returnTo === "/orders" ? "/orders" : "/my-repairs"} replace />;
 
   const nameError = registering && !form.name.trim() ? "Enter your name." : "";
   const email = form.email.trim();
@@ -99,7 +100,7 @@ export default function Login() {
 
   return (
     <main className="mx-auto min-h-screen max-w-md px-5 py-7 sm:py-14">
-      <BackLink to="/">Back to home</BackLink>
+      <BackLink to={checkoutReturn ? "/cart" : "/"}>{checkoutReturn ? "Back to cart" : "Back to home"}</BackLink>
       <div className="mt-3 rounded-card border border-gray-700 bg-panel p-5 sm:p-8">
         <p className="font-heading text-lg text-amber">Justin’s Hobby Depot</p>
         <h1 className="mt-1 font-heading text-3xl">{registering ? "Create a customer account" : "Sign in to OneDepot"}</h1>
@@ -107,6 +108,7 @@ export default function Login() {
           {registering ? "Use an email address you can remember." : "Enter your email address and password."}
         </p>
 
+        {checkoutReturn && <p className="mb-4 text-gray-300">Sign in or create an account to continue checkout. Your cart is saved in this browser.</p>}
         <form noValidate onSubmit={handleSubmit} className="guided-form" aria-busy={busy}>
           <fieldset disabled={busy} className="min-w-0 space-y-4">
             {registering && (
@@ -149,6 +151,7 @@ export default function Login() {
             </button>
           </fieldset>
         </form>
+        {inventoryMode && !registering && <Link to="/forgot-password" className="mt-3 inline-flex min-h-11 items-center text-amber underline">Forgot your password?</Link>}
 
         <button type="button" disabled={busy} onClick={() => switchMode(!registering)}
           className="mt-3 inline-flex min-h-11 items-center text-base text-amber underline disabled:opacity-60">

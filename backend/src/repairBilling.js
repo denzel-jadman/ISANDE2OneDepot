@@ -1,8 +1,8 @@
 import { db } from "./db.js";
 import { cents, pesos, paid, billTotal } from "./repairBillRules.js";
-import { integer, optionalText, problem } from "./inventory.js";
+import { integer, optionalText, requiredText, problem } from "./inventory.js";
 
-export const billingInclude = { payments: { orderBy: { id: "asc" } } };
+export const billingInclude = { payments: { orderBy: { id: "asc" } }, refunds: { orderBy: { id: "asc" } } };
 export const ticketInclude = {
   ...billingInclude,
   customer: { select: { id: true, name: true, email: true } },
@@ -21,8 +21,11 @@ export async function approveRepairBill(req, res) {
   const ticket = await db.$transaction(async (tx) => {
     const current = await lockTicket(tx, id);
     if (current.billingVersion !== version + 1) throw problem(409, "This ticket changed. Refresh tickets and review the bill again.");
-    if (req.body.kind === "QUOTE") {
-      if (current.jobType !== "BUILD" || current.status !== "RECEIVED" || current.payments.length) throw problem(409, "Only an unpaid build awaiting work can have its quotation changed.");
+    if (req.body.kind === "REOPEN") {
+      if (current.status !== "READY_FOR_PICKUP" || current.approvedTotal != null) throw problem(409, "Only work awaiting final bill approval can be reopened.");
+      await tx.repairTicket.update({ where: { id }, data: { status: "IN_REPAIR" } });
+    } else if (req.body.kind === "QUOTE") {
+      if (current.jobType !== "BUILD" || current.status !== "RECEIVED" || current.payments.filter((payment) => !payment.voidedAt).length) throw problem(409, "Only an unpaid build awaiting work can have its quotation changed.");
       const quote = cents(req.body.amount);
       if (quote < cents(current.serviceFee)) throw problem(400, "The build quotation must include the ₱700 labor charge.");
       await tx.repairTicket.update({ where: { id }, data: { quoteTotal: pesos(quote) } });
@@ -31,7 +34,35 @@ export async function approveRepairBill(req, res) {
       const total = billTotal(current);
       if (paid(current) > total) throw problem(409, "Payments exceed the final bill. Resolve the difference before approval.");
       await tx.repairTicket.update({ where: { id }, data: { approvedTotal: pesos(total), billApprovedAt: new Date() } });
-    } else throw problem(400, "Choose quotation or final bill approval.");
+    } else throw problem(400, "Choose quotation, final bill approval, or reopen work.");
+    return tx.repairTicket.findUniqueOrThrow({ where: { id }, include: ticketInclude });
+  });
+  res.json(ticket);
+}
+
+export async function recordRepairRefund(req, res) {
+  const id = integer(Number(req.params.id), "Repair ticket", 1);
+  const { requestId, method } = req.body ?? {};
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(requestId ?? "")) throw problem(400, "The refund reference is missing. Refresh tickets and try again.");
+  if (!["CASH", "GCASH"].includes(method)) throw problem(400, "Choose Cash or GCash for the refund.");
+  if (req.body.confirmedReturned !== true) throw problem(400, "Confirm that the excess payment has actually been returned to the customer.");
+  const reference = optionalText(req.body.reference, "GCash refund reference", 120);
+  if (method === "GCASH" && !reference) throw problem(400, "Enter the GCash refund transaction reference.");
+  const reason = requiredText(req.body.reason, "Refund reason", 1000);
+  const amount = cents(req.body.amount);
+  const ticket = await db.$transaction(async (tx) => {
+    const current = await lockTicket(tx, id);
+    const previous = await tx.repairRefund.findUnique({ where: { requestId } });
+    if (previous) {
+      if (previous.ticketId !== id || previous.method !== method || previous.reference !== reference || previous.reason !== reason || cents(previous.amount) !== amount) throw problem(409, "This refund reference was already used. Check refund history.");
+      return current;
+    }
+    const version = integer(req.body.version, "Bill version");
+    if (current.billingVersion !== version + 1) throw problem(409, "The bill or payments changed. Refresh tickets before recording a refund.");
+    if (current.status !== "READY_FOR_PICKUP" || current.approvedTotal != null) throw problem(409, "Excess-payment refunds are recorded after work is complete and before final bill approval.");
+    const excess = paid(current) - billTotal(current);
+    if (excess <= 0n || amount !== excess) throw problem(409, "Refund only the current excess above the calculated bill. Refresh tickets and check the amount.");
+    await tx.repairRefund.create({ data: { ticketId: id, requestId, method, reference, reason, amount: pesos(amount), recordedBy: req.inventoryAccount.email ?? process.env.INVENTORY_OWNER_EMAIL } });
     return tx.repairTicket.findUniqueOrThrow({ where: { id }, include: ticketInclude });
   });
   res.json(ticket);
@@ -58,7 +89,7 @@ export async function recordRepairPayment(req, res) {
     if (current.approvedTotal != null) {
       amount = cents(current.approvedTotal) - paid(current);
     } else {
-      if (current.jobType !== "BUILD" || current.status !== "RECEIVED" || current.quoteTotal == null || current.payments.length) throw problem(409, "The owner must approve the final bill before payment. Builds may pay a 50% deposit against an approved quotation.");
+      if (current.jobType !== "BUILD" || current.status !== "RECEIVED" || current.quoteTotal == null || current.payments.filter((payment) => !payment.voidedAt).length) throw problem(409, "The owner must approve the final bill before payment. Builds may pay a 50% deposit against an approved quotation.");
       amount = (cents(current.quoteTotal) + 1n) / 2n;
     }
     if (amount <= 0n) throw problem(409, "This bill is already fully paid. Refresh tickets.");

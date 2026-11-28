@@ -1,16 +1,16 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import NotificationBell from "./NotificationBell.jsx";
 import { clearDemoSession } from "../api.js";
-import { inventoryMode, lastOrderKey } from "../inventoryApi.js";
+import { inventoryMode } from "../inventoryApi.js";
 import { useOwnerSession } from "../ownerSession.jsx";
 
 function storedUser() {
+  if (inventoryMode) return null;
   const token = localStorage.getItem("onedepot_token");
   if (!token) return null;
   try {
     const user = JSON.parse(atob(token.split(".")[1]));
-    if (inventoryMode && ["OWNER", "STAFF"].includes(user.role)) return null;
     return user.role === "OWNER" ? { ...user, name: "Gina" } : user;
   } catch {
     return null;
@@ -20,9 +20,11 @@ function storedUser() {
 export default function Navbar({ cartCount = 0 }) {
   const [demoUser, setDemoUser] = useState(storedUser);
   const { repairAccount, signOutRepair } = useOwnerSession();
-  const user = repairAccount ?? demoUser;
+  const user = inventoryMode ? repairAccount : demoUser;
   const [error, setError] = useState("");
-  const lastOrder = inventoryMode && user?.role !== "GUNSMITH" && localStorage.getItem(lastOrderKey);
+  useEffect(() => {
+    if (inventoryMode) localStorage.removeItem("onedepot_last_order");
+  }, []);
   const navigate = useNavigate();
 
   async function handleLogout() {
@@ -53,8 +55,7 @@ export default function Navbar({ cartCount = 0 }) {
         {user && (user.role === "OWNER" || user.role === "STAFF") && (
           <Link to="/customers" className="hover:text-amber transition-colors">Customers</Link>
         )}
-        {lastOrder && <Link to={"/order-status#" + lastOrder} className="hover:text-amber transition-colors">Latest order</Link>}
-        {!inventoryMode && user?.role === "CUSTOMER" && (
+        {user?.role === "CUSTOMER" && (
           <Link to="/orders" className="hover:text-amber transition-colors">My orders</Link>
         )}
         <Link to={repairAccount ? repairAccount.role === "GUNSMITH" ? "/assigned-repairs" : "/my-repairs" : "/repairs"}

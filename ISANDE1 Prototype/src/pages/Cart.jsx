@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Navbar from "../components/Navbar.jsx";
 import BackLink from "../components/BackLink.jsx";
+import { useOwnerSession } from "../ownerSession.jsx";
 import CheckoutDetails from "../components/CheckoutDetails.jsx";
 
-import { inventoryMode, lastOrderKey } from "../inventoryApi.js";
+import { inventoryMode } from "../inventoryApi.js";
 import { cartStorageKey, fetchShopProducts, readCart } from "../shopCatalog.js";
 
 const DELIVERY_FEE = 120;
@@ -36,7 +37,10 @@ function syncCart(cart, products) {
 
 export default function Cart() {
   const [{ items: cart, changes }, setCart] = useState(() => ({ items: readCart(), changes: [] }));
-  const [showCheckout, setShowCheckout] = useState(false);
+  const [params] = useSearchParams();
+  const { repairAccount, status } = useOwnerSession();
+  const customer = repairAccount?.role === "CUSTOMER";
+  const [showCheckout, setShowCheckout] = useState(params.get("checkout") === "1");
   const [stockState, setStockState] = useState("loading");
   const [refresh, setRefresh] = useState(0);
   const navigate = useNavigate();
@@ -78,7 +82,6 @@ export default function Cart() {
   }
 
   function openPayment(orderKey) {
-    localStorage.setItem(lastOrderKey, orderKey);
     localStorage.removeItem(cartStorageKey);
     navigate("/order-status#" + orderKey);
   }
@@ -161,10 +164,11 @@ export default function Cart() {
             </>}
           </div>
 
+          {inventoryMode && !customer && <p className="mt-4 text-sm text-gray-300">{status === "signed-in" || repairAccount ? "Use a customer account to check out. Your cart will be saved." : "Sign in or create an account to continue. Your cart will be saved."}</p>}
           {inventoryMode ? (
-            showCheckout ? <CheckoutDetails cart={cart} ready={cart.length > 0 && stockState === "ready"}
+            showCheckout && customer ? <CheckoutDetails cart={cart} ready={cart.length > 0 && stockState === "ready"}
               onCartChanged={checkStock} onContinue={openPayment} onCancel={() => setShowCheckout(false)} />
-              : <button type="button" disabled={!cart.length || stockState !== "ready"} onClick={() => setShowCheckout(true)}
+              : <button type="button" disabled={!cart.length || stockState !== "ready" || (!customer && (status === "signed-in" || !!repairAccount))} onClick={() => customer ? setShowCheckout(true) : navigate("/login?returnTo=checkout")}
                 className="mt-5 min-h-11 w-full rounded-card bg-amber px-4 font-semibold text-gunmetal disabled:opacity-50">
                 Proceed to checkout
               </button>

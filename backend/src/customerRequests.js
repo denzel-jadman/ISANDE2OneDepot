@@ -53,12 +53,12 @@ function parseRequest(body, checkout) {
   return { requestId, requestHash, contact, lines };
 }
 
-async function existingRequest(requestId, requestHash) {
+async function existingRequest(requestId, requestHash, customerId) {
   const order = await db.customerOrderRequest.findUnique({
     where: { requestId },
-    select: { id: true, requestHash: true },
+    select: { id: true, requestHash: true, customerId: true },
   });
-  if (order && order.requestHash !== requestHash) {
+  if (order && (order.requestHash !== requestHash || order.customerId !== customerId)) {
     throw problem(409, "This request number is already in use. Review your cart and try again.");
   }
   return order;
@@ -66,7 +66,7 @@ async function existingRequest(requestId, requestHash) {
 
 async function saveCustomerRequest(req, res, checkout) {
   const { requestId, requestHash, contact, lines } = parseRequest(req.body, checkout);
-  const previous = await existingRequest(requestId, requestHash);
+  const previous = await existingRequest(requestId, requestHash, req.repairAccount.id);
   if (previous) return res.json({ reference: reference(previous.id) });
   const settings = checkout ? paymentSettings() : null;
   if (settings && req.body.deliveryFee !== settings.fee) {
@@ -89,7 +89,7 @@ async function saveCustomerRequest(req, res, checkout) {
       });
       return tx.customerOrderRequest.create({
         data: {
-          ...contact, requestId, requestHash, items: { create: snapshots },
+          ...contact, customerId: req.repairAccount.id, requestId, requestHash, items: { create: snapshots },
           ...(settings && { deliveryFee: settings.fee, demoPayment: settings.demo }),
         },
         select: { id: true },
@@ -98,7 +98,7 @@ async function saveCustomerRequest(req, res, checkout) {
     return res.status(201).json({ reference: reference(order.id) });
   } catch (error) {
     if (error.code === "P2002") {
-      const replay = await existingRequest(requestId, requestHash);
+      const replay = await existingRequest(requestId, requestHash, req.repairAccount.id);
       if (replay) return res.json({ reference: reference(replay.id) });
     }
     throw error;
@@ -318,4 +318,15 @@ export async function shareDriverLink(req, res) {
     throw problem(409, "The order changed or is not ready for delivery. Refresh the list before sharing.");
   }
   res.json(order);
+}
+
+export async function myCustomerOrders(req, res) {
+  const before = req.query.before == null ? undefined : integer(Number(req.query.before), "Order", 1);
+  const orders = await db.customerOrderRequest.findMany({
+    where: { customerId: req.repairAccount.id, ...(before ? { id: { lt: before } } : {}) },
+    orderBy: { id: "desc" }, take: 21,
+    select: { id: true, requestId: true, createdAt: true, ...orderState, ...paymentState,
+      items: { select: { id: true, name: true, quantity: true, price: true } } },
+  });
+  res.json({ orders: orders.slice(0, 20).map((o) => ({ ...o, reference: reference(o.id) })), next: orders.length > 20 ? orders[19].id : null });
 }

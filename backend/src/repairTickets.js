@@ -10,8 +10,8 @@ const nextStatus = new Map([
   ["IN_REPAIR", "READY_FOR_PICKUP"],
   ["READY_FOR_PICKUP", "PICKED_UP"],
 ]);
-const publicFields = { id: true, item: true, status: true, updatedAt: true, jobType: true, serviceFee: true, quoteTotal: true, approvedTotal: true, payments: { select: { id: true, amount: true, method: true, createdAt: true } } };
-const partSales = { select: { id: true, items: { select: { id: true, name: true, quantity: true, price: true } } }, orderBy: { id: "desc" } };
+const publicFields = { id: true, item: true, status: true, updatedAt: true, jobType: true, serviceFee: true, quoteTotal: true, approvedTotal: true, payments: { select: { id: true, amount: true, method: true, createdAt: true, voidedAt: true } }, refunds: { select: { id: true, amount: true, method: true, createdAt: true } } };
+const partSales = { select: { id: true, voidedAt: true, voidReason: true, items: { select: { id: true, name: true, quantity: true, price: true } } }, orderBy: { id: "desc" } };
 const technicianFields = { ...publicFields, issue: true, diagnosis: true, workDone: true, partSales };
 const accountSummary = { id: true, name: true, email: true };
 const accountDetails = ticketInclude;

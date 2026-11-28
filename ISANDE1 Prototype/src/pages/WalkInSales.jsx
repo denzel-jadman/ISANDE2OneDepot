@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import InventoryNavbar from "../components/InventoryNavbar.jsx";
 import { inventoryApi } from "../inventoryApi.js";
 import PrintSaleSummary from "../components/PrintSaleSummary.jsx";
+import CorrectionForm from "../components/CorrectionForm.jsx";
+import { useOwnerSession } from "../ownerSession.jsx";
 
 const money = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
 const pendingKey = "onedepot_pending_walk_in_sale";
@@ -13,7 +15,7 @@ function totalFor(items) {
   return items.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
 }
 
-function SalesRecord({ sale }) {
+function SalesRecord({ sale, staff, onVoided }) {
   return (
     <>
       <p className="text-sm text-gray-300">{new Date(sale.createdAt).toLocaleString()}</p>
@@ -24,12 +26,19 @@ function SalesRecord({ sale }) {
         </li>)}
       </ul>
       <p className="mt-3 font-semibold">Total {money.format(totalFor(sale.items))}</p>
+      {sale.voidedAt && <p className="mt-3 font-semibold text-[#F6A59F]">Voided · {sale.voidReason} · {new Date(sale.voidedAt).toLocaleString("en-PH")} · {sale.voidedBy}</p>}
       <PrintSaleSummary sale={sale} />
+      {!staff && !sale.voidedAt && <CorrectionForm label="Correct this sale" conditions="These items were not sold, or have been returned in sellable condition. Any customer money due has been returned. This void will restore all listed units to stock." onConfirm={async (body) => {
+        const { data } = await inventoryApi.patch(`/sales/${sale.id}/void`, body);
+        await onVoided(data);
+      }} />}
     </>
   );
 }
 
 export default function WalkInSales() {
+  const { inventoryAccount } = useOwnerSession();
+  const staff = inventoryAccount?.role === "STAFF";
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [stockError, setStockError] = useState("");
@@ -133,6 +142,12 @@ export default function WalkInSales() {
     }
   }
 
+  async function saleVoided(sale) {
+    setSaved((current) => current?.id === sale.id ? sale : current);
+    setHistory((current) => current ? { ...current, sales: current.sales.map((entry) => entry.id === sale.id ? sale : entry) } : current);
+    await loadProducts();
+  }
+
   return (
     <>
       <InventoryNavbar />
@@ -140,7 +155,7 @@ export default function WalkInSales() {
         <h1 className="font-heading text-3xl">Walk-in sales</h1>
         {saved && <section className={panel} aria-labelledby="saved-sale">
           <h2 id="saved-sale" className="font-heading text-xl"><span role="status">Sale recorded · {saved.reference}</span></h2>
-          <SalesRecord sale={saved} />
+          <SalesRecord sale={saved} staff={staff} onVoided={saleVoided} />
         </section>}
         <section className={panel} aria-labelledby="new-sale">
           <h2 id="new-sale" className="font-heading text-2xl">New walk-in sale</h2>
@@ -220,7 +235,7 @@ export default function WalkInSales() {
           {history?.sales.length === 0 && <p className="mt-2 text-gray-300">No walk-in sales recorded yet.</p>}
           {history?.sales.map((sale) => <article key={sale.id} className="mt-3 rounded-card bg-gunmetal p-3">
             <h3 className="font-semibold text-amber">{sale.reference}</h3>
-            <SalesRecord sale={sale} />
+            <SalesRecord sale={sale} staff={staff} onVoided={saleVoided} />
           </article>)}
           {history?.next && <button type="button" className={`mt-3 ${control}`} disabled={loadingHistory || busy}
             onClick={() => loadHistory(history.next)}>Show older sales</button>}

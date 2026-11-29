@@ -130,6 +130,7 @@ function CreateRepairAccount({ onCreated, open, setOpen, staff = false }) {
 function RepairCard({ ticket, gunsmiths, busy, advance, assign, save, staff = false }) {
   const link = new URL(`/repairs#${ticket.trackingKey}`, window.location.origin).href;
   const [copied, setCopied] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const linkInput = useRef(null);
   const [gunsmith, setGunsmith] = useState(String(ticket.gunsmithId ?? ""));
 
@@ -143,15 +144,54 @@ function RepairCard({ ticket, gunsmiths, busy, advance, assign, save, staff = fa
     }
   }
 
-  return <article className={panel}>
-    <p className="text-sm text-gray-300">{ticketNumber(ticket.id)} · {ticket.customerName}</p>
-    <h2 className="break-words font-heading text-xl">{ticket.item}</h2>
+  const payment = paymentState(ticket);
+  const buildBlocked = ticket.jobType === "BUILD" && ticket.status === "RECEIVED" && (payment.deposit == null || payment.paid < payment.deposit);
+  const tone = ticket.status === "PICKED_UP" ? "bg-olive/20 text-[#BBD8A3]" : ["IN_REPAIR", "READY_FOR_PICKUP"].includes(ticket.status) ? "bg-amber/15 text-amber" : "bg-gray-700 text-gray-100";
+  const nextStep = ticket.status === "PICKED_UP" ? "Unit released. This ticket is complete."
+    : ticket.status === "READY_FOR_PICKUP" ? payment.approved == null ? staff ? "Waiting for the owner to approve the final bill." : "Review and approve the final bill before collecting the balance."
+      : payment.fullyPaid ? "Fully paid. The unit can be handed over to the customer." : "Record the remaining payment before handing over the unit."
+    : buildBlocked ? "Build quotation and 50% downpayment are required before work starts."
+    : !ticket.gunsmithId ? "Waiting for the owner to assign a gunsmith." : ticket.status === "RECEIVED" ? "Assigned and waiting for work to start." : "The gunsmith is working on this unit.";
+  const money = (cents) => new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" }).format(cents / 100);
+  return <article className="overflow-hidden rounded-card border border-gray-700 bg-panel">
+    <div className="space-y-4 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-mono-data text-sm text-gray-300">{ticketNumber(ticket.id)} · {ticket.jobType === "BUILD" ? "Build" : ticket.jobType === "UPGRADE" ? "Upgrade" : "Repair"}</p>
+        <span className={`rounded-full px-3 py-1 text-sm font-semibold ${tone}`}>{ticket.status === "READY_FOR_PICKUP" && !payment.fullyPaid ? "Work complete" : labels[ticket.status]}</span>
+      </div>
+      <h2 className="break-words font-heading text-2xl">{ticket.item}</h2>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <div><dt className="text-sm text-gray-400">Customer</dt><dd className="break-words font-semibold">{ticket.customerName}</dd></div>
+        <div><dt className="text-sm text-gray-400">Assigned gunsmith</dt><dd className="font-semibold">{ticket.gunsmith?.name ?? "Not assigned yet"}</dd></div>
+      </dl>
+      <p className="rounded-card bg-gunmetal p-3 text-gray-200">{nextStep}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" aria-expanded={expanded} aria-controls={`repair-details-${ticket.id}`} onClick={() => setExpanded(!expanded)} className="min-h-11 rounded-card border border-gray-600 px-4 font-semibold text-amber">
+          {expanded ? "Close ticket details" : "Open ticket details"}
+        </button>
+        {(!staff || ticket.status === "READY_FOR_PICKUP") && actions[ticket.status] && <button type="button" className={button}
+          disabled={busy || buildBlocked || (ticket.status === "READY_FOR_PICKUP" && !payment.fullyPaid)} onClick={() => advance(ticket)}>{actions[ticket.status]}</button>}
+        {payment.approved != null && <p className={`text-sm font-semibold ${payment.fullyPaid ? "text-[#BBD8A3]" : "text-amber"}`}>{payment.fullyPaid ? "Fully paid" : `Balance ${money(payment.approved - payment.paid)}`}</p>}
+      </div>
+    </div>
+    <div id={`repair-details-${ticket.id}`} hidden={!expanded} className="space-y-4 border-t border-gray-700 p-4 sm:p-5">
+    {!staff && !!gunsmiths.length && ["RECEIVED", "IN_REPAIR"].includes(ticket.status) && <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
+      event.preventDefault();
+      assign(ticket, Number(gunsmith));
+    }}>
+      <div className="min-w-0 flex-1">
+        <AccountPicker id={`repair-gunsmith-${ticket.id}`} label="Gunsmith for this ticket" accounts={gunsmiths}
+          emptyOption="Select gunsmith" value={gunsmith} onChange={setGunsmith} disabled={busy} />
+      </div>
+      <button className={button} disabled={busy || !gunsmith || Number(gunsmith) === ticket.gunsmithId}>Assign gunsmith</button>
+    </form>}
+    <section className="space-y-2"><h3 className="font-heading text-xl">Reported issue & work</h3>
     <p className="whitespace-pre-wrap break-words">{ticket.issue}</p>
-    <p className="font-semibold text-amber">{labels[ticket.status]}</p>
-    {ticket.customer && <p>Linked account: {ticket.customer.email} · <Link className="inline-flex min-h-11 items-center text-amber underline" to={`/service-history?customer=${ticket.customerId}`}>View service history</Link></p>}
+    {ticket.customer && <p className="break-words">Linked account: {ticket.customer.email} · <Link className="inline-flex min-h-11 items-center text-amber underline" to={`/service-history?customer=${ticket.customerId}`}>View service history</Link></p>}
     {ticket.gunsmith && <p>Assigned gunsmith: {ticket.gunsmith.name}</p>}
     {ticket.diagnosis && <p className="whitespace-pre-wrap break-words">Diagnosis: {ticket.diagnosis}</p>}
     {ticket.workDone && <p className="whitespace-pre-wrap break-words">Work performed: {ticket.workDone}</p>}
+    </section>
     <RecordedRepairParts sales={ticket.partSales} />
     <RepairBilling key={ticket.billingVersion} ticket={ticket} staff={staff} busy={busy} save={save} />
     {!ticket.customerId && <label className="block text-sm font-semibold">
@@ -163,23 +203,9 @@ function RepairCard({ ticket, gunsmiths, busy, advance, assign, save, staff = fa
         Copy tracking link
       </button>}
       {!ticket.customerId && <Link to={`/repairs#${ticket.trackingKey}`} className="inline-flex min-h-11 items-center text-amber underline">Open customer view</Link>}
-      {(!staff || ticket.status === "READY_FOR_PICKUP") && actions[ticket.status] && <button type="button" className={button} disabled={busy || (ticket.status === "READY_FOR_PICKUP" && !paymentState(ticket).fullyPaid)}
-        onClick={() => advance(ticket)}>{actions[ticket.status]}</button>}
     </div>
-    {ticket.status === "READY_FOR_PICKUP" && !paymentState(ticket).fullyPaid && <p className="text-sm text-[#F6A59F]">
-      Pickup is locked: {ticket.approvedTotal == null ? "the owner must approve the final bill first. Check Bill and payments above for any issue blocking approval." : "record the full remaining payment in Bill and payments before releasing this unit."}
-    </p>}
-    {!staff && !!gunsmiths.length && ["RECEIVED", "IN_REPAIR"].includes(ticket.status) && <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
-      event.preventDefault();
-      assign(ticket, Number(gunsmith));
-    }}>
-      <div className="min-w-0 flex-1">
-        <AccountPicker id={`repair-gunsmith-${ticket.id}`} label="Gunsmith for this ticket" accounts={gunsmiths}
-          emptyOption="Select gunsmith" value={gunsmith} onChange={setGunsmith} disabled={busy} />
-      </div>
-      <button className={button} disabled={busy || !gunsmith || Number(gunsmith) === ticket.gunsmithId}>Assign gunsmith</button>
-    </form>}
     {copied && <p role="status">Private link copied.</p>}
+    </div>
   </article>;
 }
 
@@ -188,6 +214,7 @@ export function OwnerRepairTickets() {
   const staff = inventoryAccount?.role === "STAFF";
   const [tickets, setTickets] = useState(null);
   const [showAccountForm, setShowAccountForm] = useState(false);
+  const [showIntake, setShowIntake] = useState(false);
   const [accounts, setAccounts] = useState([]);
   const [form, setForm] = useState(blank);
   const [error, setError] = useState("");
@@ -258,6 +285,9 @@ export function OwnerRepairTickets() {
       : "Ticket created. Share the private link with the customer.")) {
       pending.current = null;
       setForm(blank);
+      setShowIntake(false);
+      setQueueFilter("active");
+      setQueueSearch("");
     }
   }
 
@@ -273,10 +303,16 @@ export function OwnerRepairTickets() {
   return (
     <>
       <InventoryNavbar />
-      <main className="mx-auto max-w-3xl space-y-4 px-5 py-7">
-        <h1 className="font-heading text-3xl">Repair tickets</h1>
-        <p className="text-gray-300">Create a ticket when the customer drops off a unit. The owner contacts and assigns an available gunsmith. No appointment slot is required.</p>
-        <Link to="/service-history" className="inline-flex min-h-11 items-center text-amber underline">View customer service history</Link>
+      <main className="mx-auto max-w-5xl space-y-5 px-5 py-7">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div><h1 className="font-heading text-3xl">Repair tickets</h1><p className="mt-2 text-gray-300">Track drop-offs, work progress, payments, and pickup.</p></div>
+          <button type="button" className={button} disabled={busy} aria-expanded={showIntake} aria-controls="repair-intake" onClick={() => setShowIntake(!showIntake)}>{showIntake ? "Close new ticket" : "+ New repair ticket"}</button>
+        </div>
+        <div className="flex flex-wrap gap-4">
+          <Link to="/service-history" className="inline-flex min-h-11 items-center text-amber underline">View customer service history</Link>
+          {!staff && <Link to="/gunsmith-payouts" className="inline-flex min-h-11 items-center text-amber underline">Gunsmith payouts</Link>}
+        </div>
+        <div id="repair-intake" hidden={!showIntake} className="space-y-4">
         {tickets && <CreateRepairAccount staff={staff} open={showAccountForm} setOpen={setShowAccountForm} onCreated={(account) => {
           setAccounts((current) => [...current, account]);
           setForm((current) => account.role === "CUSTOMER"
@@ -316,7 +352,8 @@ export function OwnerRepairTickets() {
             <button className={button}>{busy ? "Saving…" : "Create ticket"}</button>
           </fieldset>
         </form>
-        {error && <p role="alert" className="text-[#F6A59F]">{error}</p>}
+        </div>
+        {error && <p role="alert" className="rounded-card border border-warning/60 bg-panel p-4 text-[#F6A59F]">{error}</p>}
         {status && <p role="status">{status}</p>}
         {!tickets && !error && <p role="status">Loading repair tickets…</p>}
         <button type="button" disabled={busy || (!tickets && !error)} className="min-h-11 rounded-card border border-gray-700 px-4" onClick={() => {
@@ -324,13 +361,25 @@ export function OwnerRepairTickets() {
           setTickets(null);
           setRefresh((value) => value + 1);
         }}>Refresh tickets</button>
+        {tickets && <div role="group" aria-label="Repair status filters" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[
+            { value: "active", label: "Active jobs", count: tickets.filter((t) => t.status !== "PICKED_UP").length },
+            { value: "RECEIVED", label: "Waiting to start", count: tickets.filter((t) => t.status === "RECEIVED").length },
+            { value: "IN_REPAIR", label: "Work in progress", count: tickets.filter((t) => t.status === "IN_REPAIR").length },
+            { value: "READY_FOR_PICKUP", label: "Awaiting pickup", count: tickets.filter((t) => t.status === "READY_FOR_PICKUP").length },
+          ].map((group) => <button key={group.value} type="button" aria-pressed={queueFilter === group.value} onClick={() => setQueueFilter(group.value)} className={`rounded-card border bg-panel p-4 text-left ${queueFilter === group.value ? "border-amber ring-1 ring-amber" : "border-gray-700"}`}>
+            <span className="block font-heading text-3xl text-amber">{group.count}</span><span className="block mt-1 font-semibold">{group.label}</span>
+          </button>)}
+        </div>}
         <section className="space-y-3 rounded-card border border-gray-700 bg-panel p-4" aria-label="Repair queue">
           <h2 className="font-heading text-2xl">Repair queue</h2>
           <p className="text-sm text-gray-300">Active jobs are shown oldest ticket first. Builds still require their downpayment before work starts.</p>
+          <div className="grid gap-3 md:grid-cols-2">
           <label className="block font-semibold">Show jobs<select aria-label="Show jobs" className={input} value={queueFilter} onChange={(e) => setQueueFilter(e.target.value)}>
             <option value="active">Active jobs</option><option value="unassigned">Waiting for gunsmith assignment</option><option value="RECEIVED">Waiting to start</option><option value="IN_REPAIR">Work in progress</option><option value="READY_FOR_PICKUP">Work complete / awaiting pickup</option><option value="PICKED_UP">Picked up</option><option value="all">All jobs</option>
           </select></label>
           <label className="block font-semibold">Search repair queue<input className={input} value={queueSearch} onChange={(e) => setQueueSearch(e.target.value)} placeholder="Customer, email, item, or ticket number" /></label>
+          </div>
           {tickets && <p role="status">{queued.length} matching {queued.length === 1 ? "job" : "jobs"}</p>}
         </section>
         {tickets?.length === 0 && <p>No repair tickets yet.</p>}

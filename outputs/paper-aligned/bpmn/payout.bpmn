@@ -1,0 +1,166 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_payout" targetNamespace="https://onedepot.example/bpmn" exporter="OneDepot documentation">
+  <bpmn:process id="Process_payout" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_payout">
+      <bpmn:lane id="Lane_0_payout" name="Owner">
+        <bpmn:flowNodeRef>Start_payout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N0_payout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N3_payout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N4_payout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N5_payout</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_1_payout" name="OneDepot">
+        <bpmn:flowNodeRef>N1_payout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N2_payout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N6_payout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_payout</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_payout" name="Start">
+      <bpmn:outgoing>Flow_0_payout</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="N0_payout" name="Select gunsmith and jobs awaiting payout">
+      <bpmn:incoming>Flow_0_payout</bpmn:incoming>
+      <bpmn:incoming>Flow_8_payout</bpmn:incoming>
+      <bpmn:outgoing>Flow_1_payout</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="N1_payout" name="Recheck approved fully paid job eligibility">
+      <bpmn:incoming>Flow_1_payout</bpmn:incoming>
+      <bpmn:outgoing>Flow_2_payout</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="N2_payout" name="All selected jobs eligible?" default="Flow_8_payout">
+      <bpmn:incoming>Flow_2_payout</bpmn:incoming>
+      <bpmn:outgoing>Flow_3_payout</bpmn:outgoing>
+      <bpmn:outgoing>Flow_8_payout</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="N3_payout" name="Review PHP700 per unit and total">
+      <bpmn:incoming>Flow_3_payout</bpmn:incoming>
+      <bpmn:outgoing>Flow_4_payout</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:manualTask id="N4_payout" name="Actually pay by Cash or GCash">
+      <bpmn:incoming>Flow_4_payout</bpmn:incoming>
+      <bpmn:outgoing>Flow_5_payout</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:userTask id="N5_payout" name="Confirm receipt and record method">
+      <bpmn:incoming>Flow_5_payout</bpmn:incoming>
+      <bpmn:outgoing>Flow_6_payout</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="N6_payout" name="Save unique per job payout ledger">
+      <bpmn:incoming>Flow_6_payout</bpmn:incoming>
+      <bpmn:outgoing>Flow_7_payout</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_payout" name="Complete">
+      <bpmn:incoming>Flow_7_payout</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_0_payout" sourceRef="Start_payout" targetRef="N0_payout"/>
+    <bpmn:sequenceFlow id="Flow_1_payout" sourceRef="N0_payout" targetRef="N1_payout"/>
+    <bpmn:sequenceFlow id="Flow_2_payout" sourceRef="N1_payout" targetRef="N2_payout"/>
+    <bpmn:sequenceFlow id="Flow_3_payout" sourceRef="N2_payout" targetRef="N3_payout" name="Yes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">conditionSatisfied</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_4_payout" sourceRef="N3_payout" targetRef="N4_payout"/>
+    <bpmn:sequenceFlow id="Flow_5_payout" sourceRef="N4_payout" targetRef="N5_payout"/>
+    <bpmn:sequenceFlow id="Flow_6_payout" sourceRef="N5_payout" targetRef="N6_payout"/>
+    <bpmn:sequenceFlow id="Flow_7_payout" sourceRef="N6_payout" targetRef="End_payout"/>
+    <bpmn:sequenceFlow id="Flow_8_payout" sourceRef="N2_payout" targetRef="N0_payout" name="No"/>
+  </bpmn:process>
+  <bpmn:collaboration id="Collab_payout">
+    <bpmn:participant id="Pool_payout" name="Justin’s Hobby Depot and customer workflow" processRef="Process_payout"/>
+  </bpmn:collaboration>
+  <bpmndi:BPMNDiagram id="Diagram_payout">
+    <bpmndi:BPMNPlane id="Plane_payout" bpmnElement="Collab_payout">
+      <bpmndi:BPMNShape id="Shape_Pool_payout" bpmnElement="Pool_payout" isHorizontal="true">
+        <dc:Bounds x="30" y="85" width="1440" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_0_payout" bpmnElement="Lane_0_payout" isHorizontal="false">
+        <dc:Bounds x="105.0" y="85" width="682.5" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_1_payout" bpmnElement="Lane_1_payout" isHorizontal="false">
+        <dc:Bounds x="787.5" y="85" width="682.5" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_payout" bpmnElement="Start_payout">
+        <dc:Bounds x="423.25" y="177" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="316.25" y="229" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N0_payout" bpmnElement="N0_payout">
+        <dc:Bounds x="147.5" y="291" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N1_payout" bpmnElement="N1_payout">
+        <dc:Bounds x="830.0" y="436" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N2_payout" bpmnElement="N2_payout">
+        <dc:Bounds x="946.6" y="603" width="64" height="64"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1020.6" y="587" width="389.025" height="100"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N3_payout" bpmnElement="N3_payout">
+        <dc:Bounds x="147.5" y="726" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N4_payout" bpmnElement="N4_payout">
+        <dc:Bounds x="147.5" y="871" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N5_payout" bpmnElement="N5_payout">
+        <dc:Bounds x="147.5" y="1016" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N6_payout" bpmnElement="N6_payout">
+        <dc:Bounds x="830.0" y="1161" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_payout" bpmnElement="End_payout">
+        <dc:Bounds x="1105.75" y="1337" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="998.75" y="1389" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_0_payout" bpmnElement="Flow_0_payout">
+        <di:waypoint x="446.25" y="223"/>
+        <di:waypoint x="446.25" y="291"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_1_payout" bpmnElement="Flow_1_payout">
+        <di:waypoint x="446.25" y="399"/>
+        <di:waypoint x="446.25" y="419"/>
+        <di:waypoint x="1128.75" y="419"/>
+        <di:waypoint x="1128.75" y="436"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_2_payout" bpmnElement="Flow_2_payout">
+        <di:waypoint x="1128.75" y="544"/>
+        <di:waypoint x="1128.75" y="564"/>
+        <di:waypoint x="978.6" y="564"/>
+        <di:waypoint x="978.6" y="603"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_3_payout" bpmnElement="Flow_3_payout">
+        <di:waypoint x="978.6" y="667"/>
+        <di:waypoint x="978.6" y="687"/>
+        <di:waypoint x="446.25" y="687"/>
+        <di:waypoint x="446.25" y="726"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_4_payout" bpmnElement="Flow_4_payout">
+        <di:waypoint x="446.25" y="834"/>
+        <di:waypoint x="446.25" y="871"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_5_payout" bpmnElement="Flow_5_payout">
+        <di:waypoint x="446.25" y="979"/>
+        <di:waypoint x="446.25" y="1016"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_6_payout" bpmnElement="Flow_6_payout">
+        <di:waypoint x="446.25" y="1124"/>
+        <di:waypoint x="446.25" y="1144"/>
+        <di:waypoint x="1128.75" y="1144"/>
+        <di:waypoint x="1128.75" y="1161"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_7_payout" bpmnElement="Flow_7_payout">
+        <di:waypoint x="1128.75" y="1269"/>
+        <di:waypoint x="1128.75" y="1337"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_8_payout" bpmnElement="Flow_8_payout">
+        <di:waypoint x="946.6" y="635.0"/>
+        <di:waypoint x="805.5" y="635.0"/>
+        <di:waypoint x="805.5" y="269"/>
+        <di:waypoint x="446.25" y="269"/>
+        <di:waypoint x="446.25" y="291"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

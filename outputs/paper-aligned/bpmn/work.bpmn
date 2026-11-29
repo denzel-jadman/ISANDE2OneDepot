@@ -1,0 +1,183 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_work" targetNamespace="https://onedepot.example/bpmn" exporter="OneDepot documentation">
+  <bpmn:process id="Process_work" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_work">
+      <bpmn:lane id="Lane_0_work" name="Gunsmith">
+        <bpmn:flowNodeRef>Start_work</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N0_work</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N1_work</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N2_work</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N5_work</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N6_work</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_work</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_1_work" name="OneDepot">
+        <bpmn:flowNodeRef>N3_work</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N4_work</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_work" name="Start">
+      <bpmn:outgoing>Flow_0_work</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="N0_work" name="Record diagnosis and work">
+      <bpmn:incoming>Flow_0_work</bpmn:incoming>
+      <bpmn:outgoing>Flow_1_work</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="N1_work" name="Shop parts needed?" default="Flow_8_work">
+      <bpmn:incoming>Flow_1_work</bpmn:incoming>
+      <bpmn:outgoing>Flow_2_work</bpmn:outgoing>
+      <bpmn:outgoing>Flow_8_work</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="N2_work" name="Select actual shop parts and quantities">
+      <bpmn:incoming>Flow_2_work</bpmn:incoming>
+      <bpmn:incoming>Flow_9_work</bpmn:incoming>
+      <bpmn:outgoing>Flow_3_work</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="N3_work" name="Stock and quantities valid?" default="Flow_9_work">
+      <bpmn:incoming>Flow_3_work</bpmn:incoming>
+      <bpmn:outgoing>Flow_4_work</bpmn:outgoing>
+      <bpmn:outgoing>Flow_9_work</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="N4_work" name="Post linked part sale and stock once">
+      <bpmn:incoming>Flow_4_work</bpmn:incoming>
+      <bpmn:outgoing>Flow_5_work</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="N5_work" name="Review completed work">
+      <bpmn:incoming>Flow_5_work</bpmn:incoming>
+      <bpmn:incoming>Flow_8_work</bpmn:incoming>
+      <bpmn:outgoing>Flow_6_work</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="N6_work" name="Mark ready for pickup">
+      <bpmn:incoming>Flow_6_work</bpmn:incoming>
+      <bpmn:outgoing>Flow_7_work</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End_work" name="Complete">
+      <bpmn:incoming>Flow_7_work</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_0_work" sourceRef="Start_work" targetRef="N0_work"/>
+    <bpmn:sequenceFlow id="Flow_1_work" sourceRef="N0_work" targetRef="N1_work"/>
+    <bpmn:sequenceFlow id="Flow_2_work" sourceRef="N1_work" targetRef="N2_work" name="Yes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">conditionSatisfied</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_3_work" sourceRef="N2_work" targetRef="N3_work"/>
+    <bpmn:sequenceFlow id="Flow_4_work" sourceRef="N3_work" targetRef="N4_work" name="Yes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">conditionSatisfied</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_5_work" sourceRef="N4_work" targetRef="N5_work"/>
+    <bpmn:sequenceFlow id="Flow_6_work" sourceRef="N5_work" targetRef="N6_work"/>
+    <bpmn:sequenceFlow id="Flow_7_work" sourceRef="N6_work" targetRef="End_work"/>
+    <bpmn:sequenceFlow id="Flow_8_work" sourceRef="N1_work" targetRef="N5_work" name="No"/>
+    <bpmn:sequenceFlow id="Flow_9_work" sourceRef="N3_work" targetRef="N2_work" name="No"/>
+  </bpmn:process>
+  <bpmn:collaboration id="Collab_work">
+    <bpmn:participant id="Pool_work" name="Justin’s Hobby Depot and customer workflow" processRef="Process_work"/>
+  </bpmn:collaboration>
+  <bpmndi:BPMNDiagram id="Diagram_work">
+    <bpmndi:BPMNPlane id="Plane_work" bpmnElement="Collab_work">
+      <bpmndi:BPMNShape id="Shape_Pool_work" bpmnElement="Pool_work" isHorizontal="true">
+        <dc:Bounds x="30" y="85" width="1440" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_0_work" bpmnElement="Lane_0_work" isHorizontal="false">
+        <dc:Bounds x="105.0" y="85" width="682.5" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_1_work" bpmnElement="Lane_1_work" isHorizontal="false">
+        <dc:Bounds x="787.5" y="85" width="682.5" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_work" bpmnElement="Start_work">
+        <dc:Bounds x="423.25" y="177" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="316.25" y="229" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N0_work" bpmnElement="N0_work">
+        <dc:Bounds x="147.5" y="291" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N1_work" bpmnElement="N1_work">
+        <dc:Bounds x="264.1" y="458" width="64" height="64"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="338.1" y="442" width="389.025" height="100"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N2_work" bpmnElement="N2_work">
+        <dc:Bounds x="147.5" y="581" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N3_work" bpmnElement="N3_work">
+        <dc:Bounds x="946.6" y="748" width="64" height="64"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1020.6" y="732" width="389.025" height="100"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N4_work" bpmnElement="N4_work">
+        <dc:Bounds x="830.0" y="871" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N5_work" bpmnElement="N5_work">
+        <dc:Bounds x="147.5" y="1016" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N6_work" bpmnElement="N6_work">
+        <dc:Bounds x="147.5" y="1161" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_work" bpmnElement="End_work">
+        <dc:Bounds x="423.25" y="1337" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="316.25" y="1389" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_0_work" bpmnElement="Flow_0_work">
+        <di:waypoint x="446.25" y="223"/>
+        <di:waypoint x="446.25" y="291"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_1_work" bpmnElement="Flow_1_work">
+        <di:waypoint x="446.25" y="399"/>
+        <di:waypoint x="446.25" y="419"/>
+        <di:waypoint x="296.1" y="419"/>
+        <di:waypoint x="296.1" y="458"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_2_work" bpmnElement="Flow_2_work">
+        <di:waypoint x="296.1" y="522"/>
+        <di:waypoint x="296.1" y="542"/>
+        <di:waypoint x="446.25" y="542"/>
+        <di:waypoint x="446.25" y="581"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_3_work" bpmnElement="Flow_3_work">
+        <di:waypoint x="446.25" y="689"/>
+        <di:waypoint x="446.25" y="709"/>
+        <di:waypoint x="978.6" y="709"/>
+        <di:waypoint x="978.6" y="748"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_4_work" bpmnElement="Flow_4_work">
+        <di:waypoint x="978.6" y="812"/>
+        <di:waypoint x="978.6" y="832"/>
+        <di:waypoint x="1128.75" y="832"/>
+        <di:waypoint x="1128.75" y="871"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_5_work" bpmnElement="Flow_5_work">
+        <di:waypoint x="1128.75" y="979"/>
+        <di:waypoint x="1128.75" y="999"/>
+        <di:waypoint x="446.25" y="999"/>
+        <di:waypoint x="446.25" y="1016"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_6_work" bpmnElement="Flow_6_work">
+        <di:waypoint x="446.25" y="1124"/>
+        <di:waypoint x="446.25" y="1161"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_7_work" bpmnElement="Flow_7_work">
+        <di:waypoint x="446.25" y="1269"/>
+        <di:waypoint x="446.25" y="1337"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_8_work" bpmnElement="Flow_8_work">
+        <di:waypoint x="264.1" y="490.0"/>
+        <di:waypoint x="123.0" y="490.0"/>
+        <di:waypoint x="123.0" y="994"/>
+        <di:waypoint x="446.25" y="994"/>
+        <di:waypoint x="446.25" y="1016"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_9_work" bpmnElement="Flow_9_work">
+        <di:waypoint x="946.6" y="780.0"/>
+        <di:waypoint x="805.5" y="780.0"/>
+        <di:waypoint x="805.5" y="559"/>
+        <di:waypoint x="446.25" y="559"/>
+        <di:waypoint x="446.25" y="581"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

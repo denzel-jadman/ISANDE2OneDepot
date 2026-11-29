@@ -1,0 +1,155 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_walkin" targetNamespace="https://onedepot.example/bpmn" exporter="OneDepot documentation">
+  <bpmn:process id="Process_walkin" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_walkin">
+      <bpmn:lane id="Lane_0_walkin" name="Sales staff">
+        <bpmn:flowNodeRef>Start_walkin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N0_walkin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N3_walkin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N5_walkin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_walkin</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_1_walkin" name="OneDepot">
+        <bpmn:flowNodeRef>N1_walkin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N2_walkin</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N4_walkin</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_walkin" name="Start">
+      <bpmn:outgoing>Flow_0_walkin</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="N0_walkin" name="Select items and quantities">
+      <bpmn:incoming>Flow_0_walkin</bpmn:incoming>
+      <bpmn:incoming>Flow_7_walkin</bpmn:incoming>
+      <bpmn:outgoing>Flow_1_walkin</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="N1_walkin" name="Check latest available stock">
+      <bpmn:incoming>Flow_1_walkin</bpmn:incoming>
+      <bpmn:outgoing>Flow_2_walkin</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="N2_walkin" name="Stock and quantities valid?" default="Flow_7_walkin">
+      <bpmn:incoming>Flow_2_walkin</bpmn:incoming>
+      <bpmn:outgoing>Flow_3_walkin</bpmn:outgoing>
+      <bpmn:outgoing>Flow_7_walkin</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="N3_walkin" name="Review total and record sale">
+      <bpmn:incoming>Flow_3_walkin</bpmn:incoming>
+      <bpmn:outgoing>Flow_4_walkin</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="N4_walkin" name="Post sale and stock deduction once">
+      <bpmn:incoming>Flow_4_walkin</bpmn:incoming>
+      <bpmn:outgoing>Flow_5_walkin</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:manualTask id="N5_walkin" name="Provide summary and official invoice">
+      <bpmn:incoming>Flow_5_walkin</bpmn:incoming>
+      <bpmn:outgoing>Flow_6_walkin</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:endEvent id="End_walkin" name="Complete">
+      <bpmn:incoming>Flow_6_walkin</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_0_walkin" sourceRef="Start_walkin" targetRef="N0_walkin"/>
+    <bpmn:sequenceFlow id="Flow_1_walkin" sourceRef="N0_walkin" targetRef="N1_walkin"/>
+    <bpmn:sequenceFlow id="Flow_2_walkin" sourceRef="N1_walkin" targetRef="N2_walkin"/>
+    <bpmn:sequenceFlow id="Flow_3_walkin" sourceRef="N2_walkin" targetRef="N3_walkin" name="Yes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">conditionSatisfied</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_4_walkin" sourceRef="N3_walkin" targetRef="N4_walkin"/>
+    <bpmn:sequenceFlow id="Flow_5_walkin" sourceRef="N4_walkin" targetRef="N5_walkin"/>
+    <bpmn:sequenceFlow id="Flow_6_walkin" sourceRef="N5_walkin" targetRef="End_walkin"/>
+    <bpmn:sequenceFlow id="Flow_7_walkin" sourceRef="N2_walkin" targetRef="N0_walkin" name="No"/>
+  </bpmn:process>
+  <bpmn:collaboration id="Collab_walkin">
+    <bpmn:participant id="Pool_walkin" name="Justin’s Hobby Depot and customer workflow" processRef="Process_walkin"/>
+  </bpmn:collaboration>
+  <bpmndi:BPMNDiagram id="Diagram_walkin">
+    <bpmndi:BPMNPlane id="Plane_walkin" bpmnElement="Collab_walkin">
+      <bpmndi:BPMNShape id="Shape_Pool_walkin" bpmnElement="Pool_walkin" isHorizontal="true">
+        <dc:Bounds x="30" y="85" width="1440" height="1260"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_0_walkin" bpmnElement="Lane_0_walkin" isHorizontal="false">
+        <dc:Bounds x="105.0" y="85" width="682.5" height="1260"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_1_walkin" bpmnElement="Lane_1_walkin" isHorizontal="false">
+        <dc:Bounds x="787.5" y="85" width="682.5" height="1260"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_walkin" bpmnElement="Start_walkin">
+        <dc:Bounds x="423.25" y="177" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="316.25" y="229" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N0_walkin" bpmnElement="N0_walkin">
+        <dc:Bounds x="147.5" y="291" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N1_walkin" bpmnElement="N1_walkin">
+        <dc:Bounds x="830.0" y="436" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N2_walkin" bpmnElement="N2_walkin">
+        <dc:Bounds x="946.6" y="603" width="64" height="64"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1020.6" y="587" width="389.025" height="100"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N3_walkin" bpmnElement="N3_walkin">
+        <dc:Bounds x="147.5" y="726" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N4_walkin" bpmnElement="N4_walkin">
+        <dc:Bounds x="830.0" y="871" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N5_walkin" bpmnElement="N5_walkin">
+        <dc:Bounds x="147.5" y="1016" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_walkin" bpmnElement="End_walkin">
+        <dc:Bounds x="423.25" y="1192" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="316.25" y="1244" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_0_walkin" bpmnElement="Flow_0_walkin">
+        <di:waypoint x="446.25" y="223"/>
+        <di:waypoint x="446.25" y="291"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_1_walkin" bpmnElement="Flow_1_walkin">
+        <di:waypoint x="446.25" y="399"/>
+        <di:waypoint x="446.25" y="419"/>
+        <di:waypoint x="1128.75" y="419"/>
+        <di:waypoint x="1128.75" y="436"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_2_walkin" bpmnElement="Flow_2_walkin">
+        <di:waypoint x="1128.75" y="544"/>
+        <di:waypoint x="1128.75" y="564"/>
+        <di:waypoint x="978.6" y="564"/>
+        <di:waypoint x="978.6" y="603"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_3_walkin" bpmnElement="Flow_3_walkin">
+        <di:waypoint x="978.6" y="667"/>
+        <di:waypoint x="978.6" y="687"/>
+        <di:waypoint x="446.25" y="687"/>
+        <di:waypoint x="446.25" y="726"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_4_walkin" bpmnElement="Flow_4_walkin">
+        <di:waypoint x="446.25" y="834"/>
+        <di:waypoint x="446.25" y="854"/>
+        <di:waypoint x="1128.75" y="854"/>
+        <di:waypoint x="1128.75" y="871"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_5_walkin" bpmnElement="Flow_5_walkin">
+        <di:waypoint x="1128.75" y="979"/>
+        <di:waypoint x="1128.75" y="999"/>
+        <di:waypoint x="446.25" y="999"/>
+        <di:waypoint x="446.25" y="1016"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_6_walkin" bpmnElement="Flow_6_walkin">
+        <di:waypoint x="446.25" y="1124"/>
+        <di:waypoint x="446.25" y="1192"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_7_walkin" bpmnElement="Flow_7_walkin">
+        <di:waypoint x="946.6" y="635.0"/>
+        <di:waypoint x="805.5" y="635.0"/>
+        <di:waypoint x="805.5" y="269"/>
+        <di:waypoint x="446.25" y="269"/>
+        <di:waypoint x="446.25" y="291"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

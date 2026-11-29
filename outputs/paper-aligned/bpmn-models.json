@@ -1,0 +1,62 @@
+[
+  {
+    "key": "catalog",
+    "title": "Catalog product and photo maintenance",
+    "note": "Replacing a photo changes its reference. File bytes are stored separately from MySQL. Invalid or oversized files return to the form.",
+    "image": "/Users/denzeljadman/Documents/ISANDE/ISANDE2OneDepot/outputs/paper-aligned/assets/bpmn-catalog.png"
+  },
+  {
+    "key": "import",
+    "title": "Opening inventory CSV and photo import",
+    "note": "The No path retains review selections. Existing SKUs are rejected. Images upload separately; the database import commits only after validation succeeds.",
+    "image": "/Users/denzeljadman/Documents/ISANDE/ISANDE2OneDepot/outputs/paper-aligned/assets/bpmn-import.png"
+  },
+  {
+    "key": "walkin",
+    "title": "Walk in merchandise sale",
+    "note": "The owner may also perform staff sales tasks. The printed transaction summary supplements the official paper invoice.",
+    "image": "/Users/denzeljadman/Documents/ISANDE/ISANDE2OneDepot/outputs/paper-aligned/assets/bpmn-walkin.png"
+  },
+  {
+    "key": "purchase",
+    "title": "Supplier order and partial receiving",
+    "note": "The No path represents a later partial delivery. Damaged units do not become sellable stock. Supplier chat and physical delivery remain external to the app.",
+    "image": "/Users/denzeljadman/Documents/ISANDE/ISANDE2OneDepot/outputs/paper-aligned/assets/bpmn-purchase.png"
+  },
+  {
+    "key": "online",
+    "title": "Customer order and Maxim delivery",
+    "note": "Unavailable stock blocks confirmation until resolved. GCash verification and Maxim booking are manual. Demo orders are excluded from operational online revenue.",
+    "image": "/Users/denzeljadman/Documents/ISANDE/ISANDE2OneDepot/outputs/paper-aligned/assets/bpmn-online.png"
+  },
+  {
+    "key": "intake",
+    "title": "Repair intake and build deposit",
+    "note": "For Build job?, Yes follows the deposit path and No skips to work authorization. Repairs and upgrades do not require this deposit. The owner may also perform intake/payment tasks.",
+    "image": "/Users/denzeljadman/Documents/ISANDE/ISANDE2OneDepot/outputs/paper-aligned/assets/bpmn-intake.png"
+  },
+  {
+    "key": "work",
+    "title": "Assigned work and shop parts",
+    "note": "No parts means no merchandise sale. Parts use saved listed selling prices. Completed work returns to owner billing and release controls.",
+    "image": "/Users/denzeljadman/Documents/ISANDE/ISANDE2OneDepot/outputs/paper-aligned/assets/bpmn-work.png"
+  },
+  {
+    "key": "release",
+    "title": "Final billing payment and release",
+    "note": "Missing parts require reopening unapproved work. Correct excess deposits require actual refund and refund recording before approval. Unpaid release has no override. Customer payment does not itself pay the gunsmith.",
+    "image": "/Users/denzeljadman/Documents/ISANDE/ISANDE2OneDepot/outputs/paper-aligned/assets/bpmn-release.png"
+  },
+  {
+    "key": "payout",
+    "title": "Gunsmith compensation settlement",
+    "note": "Eligibility includes assigned gunsmith, completed work, approved bill, full net customer payment and no earlier payout. A recorded payout is not an automated transfer.",
+    "image": "/Users/denzeljadman/Documents/ISANDE/ISANDE2OneDepot/outputs/paper-aligned/assets/bpmn-payout.png"
+  },
+  {
+    "key": "refund",
+    "title": "Excess deposit resolution",
+    "note": "If missing parts or incorrect entries are found, reopen or correct unapproved work and recalculate before refunding. Only actual excess returned is recorded; this is not a money transfer.",
+    "image": "/Users/denzeljadman/Documents/ISANDE/ISANDE2OneDepot/outputs/paper-aligned/assets/bpmn-refund.png"
+  }
+]

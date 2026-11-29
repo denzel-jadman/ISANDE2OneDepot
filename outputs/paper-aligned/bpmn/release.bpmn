@@ -1,0 +1,171 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_release" targetNamespace="https://onedepot.example/bpmn" exporter="OneDepot documentation">
+  <bpmn:process id="Process_release" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_release">
+      <bpmn:lane id="Lane_0_release" name="Owner">
+        <bpmn:flowNodeRef>Start_release</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N0_release</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N1_release</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N2_release</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_1_release" name="Owner or staff">
+        <bpmn:flowNodeRef>N3_release</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N5_release</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_2_release" name="OneDepot">
+        <bpmn:flowNodeRef>N4_release</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N6_release</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_release</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_release" name="Start">
+      <bpmn:outgoing>Flow_0_release</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="N0_release" name="Review actual parts plus PHP700 labor">
+      <bpmn:incoming>Flow_0_release</bpmn:incoming>
+      <bpmn:outgoing>Flow_1_release</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="N1_release" name="Resolve excess deposit or missing parts">
+      <bpmn:incoming>Flow_1_release</bpmn:incoming>
+      <bpmn:outgoing>Flow_2_release</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="N2_release" name="Approve final bill">
+      <bpmn:incoming>Flow_2_release</bpmn:incoming>
+      <bpmn:outgoing>Flow_3_release</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="N3_release" name="Verify and record remaining payment">
+      <bpmn:incoming>Flow_3_release</bpmn:incoming>
+      <bpmn:incoming>Flow_8_release</bpmn:incoming>
+      <bpmn:outgoing>Flow_4_release</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="N4_release" name="Approved bill and exact full net payment?" default="Flow_8_release">
+      <bpmn:incoming>Flow_4_release</bpmn:incoming>
+      <bpmn:outgoing>Flow_5_release</bpmn:outgoing>
+      <bpmn:outgoing>Flow_8_release</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="N5_release" name="Mark picked up at physical handover">
+      <bpmn:incoming>Flow_5_release</bpmn:incoming>
+      <bpmn:outgoing>Flow_6_release</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="N6_release" name="Retain released service history">
+      <bpmn:incoming>Flow_6_release</bpmn:incoming>
+      <bpmn:outgoing>Flow_7_release</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_release" name="Complete">
+      <bpmn:incoming>Flow_7_release</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_0_release" sourceRef="Start_release" targetRef="N0_release"/>
+    <bpmn:sequenceFlow id="Flow_1_release" sourceRef="N0_release" targetRef="N1_release"/>
+    <bpmn:sequenceFlow id="Flow_2_release" sourceRef="N1_release" targetRef="N2_release"/>
+    <bpmn:sequenceFlow id="Flow_3_release" sourceRef="N2_release" targetRef="N3_release"/>
+    <bpmn:sequenceFlow id="Flow_4_release" sourceRef="N3_release" targetRef="N4_release"/>
+    <bpmn:sequenceFlow id="Flow_5_release" sourceRef="N4_release" targetRef="N5_release" name="Yes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">conditionSatisfied</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_6_release" sourceRef="N5_release" targetRef="N6_release"/>
+    <bpmn:sequenceFlow id="Flow_7_release" sourceRef="N6_release" targetRef="End_release"/>
+    <bpmn:sequenceFlow id="Flow_8_release" sourceRef="N4_release" targetRef="N3_release" name="No"/>
+  </bpmn:process>
+  <bpmn:collaboration id="Collab_release">
+    <bpmn:participant id="Pool_release" name="Justin’s Hobby Depot and customer workflow" processRef="Process_release"/>
+  </bpmn:collaboration>
+  <bpmndi:BPMNDiagram id="Diagram_release">
+    <bpmndi:BPMNPlane id="Plane_release" bpmnElement="Collab_release">
+      <bpmndi:BPMNShape id="Shape_Pool_release" bpmnElement="Pool_release" isHorizontal="true">
+        <dc:Bounds x="30" y="85" width="1440" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_0_release" bpmnElement="Lane_0_release" isHorizontal="false">
+        <dc:Bounds x="105.0" y="85" width="455.0" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_1_release" bpmnElement="Lane_1_release" isHorizontal="false">
+        <dc:Bounds x="560.0" y="85" width="455.0" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_2_release" bpmnElement="Lane_2_release" isHorizontal="false">
+        <dc:Bounds x="1015.0" y="85" width="455.0" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_release" bpmnElement="Start_release">
+        <dc:Bounds x="309.5" y="177" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="202.5" y="229" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N0_release" bpmnElement="N0_release">
+        <dc:Bounds x="147.5" y="291" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N1_release" bpmnElement="N1_release">
+        <dc:Bounds x="147.5" y="436" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N2_release" bpmnElement="N2_release">
+        <dc:Bounds x="147.5" y="581" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N3_release" bpmnElement="N3_release">
+        <dc:Bounds x="602.5" y="726" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N4_release" bpmnElement="N4_release">
+        <dc:Bounds x="1110.4" y="893" width="64" height="64"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1184.4" y="877" width="259.34999999999997" height="100"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N5_release" bpmnElement="N5_release">
+        <dc:Bounds x="602.5" y="1016" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N6_release" bpmnElement="N6_release">
+        <dc:Bounds x="1057.5" y="1161" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_release" bpmnElement="End_release">
+        <dc:Bounds x="1219.5" y="1337" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1112.5" y="1389" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_0_release" bpmnElement="Flow_0_release">
+        <di:waypoint x="332.5" y="223"/>
+        <di:waypoint x="332.5" y="291"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_1_release" bpmnElement="Flow_1_release">
+        <di:waypoint x="332.5" y="399"/>
+        <di:waypoint x="332.5" y="436"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_2_release" bpmnElement="Flow_2_release">
+        <di:waypoint x="332.5" y="544"/>
+        <di:waypoint x="332.5" y="581"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_3_release" bpmnElement="Flow_3_release">
+        <di:waypoint x="332.5" y="689"/>
+        <di:waypoint x="332.5" y="709"/>
+        <di:waypoint x="787.5" y="709"/>
+        <di:waypoint x="787.5" y="726"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_4_release" bpmnElement="Flow_4_release">
+        <di:waypoint x="787.5" y="834"/>
+        <di:waypoint x="787.5" y="854"/>
+        <di:waypoint x="1142.4" y="854"/>
+        <di:waypoint x="1142.4" y="893"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_5_release" bpmnElement="Flow_5_release">
+        <di:waypoint x="1142.4" y="957"/>
+        <di:waypoint x="1142.4" y="977"/>
+        <di:waypoint x="787.5" y="977"/>
+        <di:waypoint x="787.5" y="1016"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_6_release" bpmnElement="Flow_6_release">
+        <di:waypoint x="787.5" y="1124"/>
+        <di:waypoint x="787.5" y="1144"/>
+        <di:waypoint x="1242.5" y="1144"/>
+        <di:waypoint x="1242.5" y="1161"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_7_release" bpmnElement="Flow_7_release">
+        <di:waypoint x="1242.5" y="1269"/>
+        <di:waypoint x="1242.5" y="1337"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_8_release" bpmnElement="Flow_8_release">
+        <di:waypoint x="1110.4" y="925.0"/>
+        <di:waypoint x="1033.0" y="925.0"/>
+        <di:waypoint x="1033.0" y="704"/>
+        <di:waypoint x="787.5" y="704"/>
+        <di:waypoint x="787.5" y="726"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

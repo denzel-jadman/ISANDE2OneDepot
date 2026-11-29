@@ -1,0 +1,151 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_catalog" targetNamespace="https://onedepot.example/bpmn" exporter="OneDepot documentation">
+  <bpmn:process id="Process_catalog" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_catalog">
+      <bpmn:lane id="Lane_0_catalog" name="Owner">
+        <bpmn:flowNodeRef>Start_catalog</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N0_catalog</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N1_catalog</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_1_catalog" name="OneDepot">
+        <bpmn:flowNodeRef>N2_catalog</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N3_catalog</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N4_catalog</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N5_catalog</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_catalog</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_catalog" name="Start">
+      <bpmn:outgoing>Flow_0_catalog</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="N0_catalog" name="Enter or edit product details">
+      <bpmn:incoming>Flow_0_catalog</bpmn:incoming>
+      <bpmn:incoming>Flow_7_catalog</bpmn:incoming>
+      <bpmn:outgoing>Flow_1_catalog</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="N1_catalog" name="Choose, preview or remove optional photo">
+      <bpmn:incoming>Flow_1_catalog</bpmn:incoming>
+      <bpmn:outgoing>Flow_2_catalog</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="N2_catalog" name="Validate fields and selected image">
+      <bpmn:incoming>Flow_2_catalog</bpmn:incoming>
+      <bpmn:outgoing>Flow_3_catalog</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="N3_catalog" name="Valid input?" default="Flow_7_catalog">
+      <bpmn:incoming>Flow_3_catalog</bpmn:incoming>
+      <bpmn:outgoing>Flow_4_catalog</bpmn:outgoing>
+      <bpmn:outgoing>Flow_7_catalog</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="N4_catalog" name="Save product and photo reference">
+      <bpmn:incoming>Flow_4_catalog</bpmn:incoming>
+      <bpmn:outgoing>Flow_5_catalog</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="N5_catalog" name="Show catalog photo and availability">
+      <bpmn:incoming>Flow_5_catalog</bpmn:incoming>
+      <bpmn:outgoing>Flow_6_catalog</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_catalog" name="Complete">
+      <bpmn:incoming>Flow_6_catalog</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_0_catalog" sourceRef="Start_catalog" targetRef="N0_catalog"/>
+    <bpmn:sequenceFlow id="Flow_1_catalog" sourceRef="N0_catalog" targetRef="N1_catalog"/>
+    <bpmn:sequenceFlow id="Flow_2_catalog" sourceRef="N1_catalog" targetRef="N2_catalog"/>
+    <bpmn:sequenceFlow id="Flow_3_catalog" sourceRef="N2_catalog" targetRef="N3_catalog"/>
+    <bpmn:sequenceFlow id="Flow_4_catalog" sourceRef="N3_catalog" targetRef="N4_catalog" name="Yes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">conditionSatisfied</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_5_catalog" sourceRef="N4_catalog" targetRef="N5_catalog"/>
+    <bpmn:sequenceFlow id="Flow_6_catalog" sourceRef="N5_catalog" targetRef="End_catalog"/>
+    <bpmn:sequenceFlow id="Flow_7_catalog" sourceRef="N3_catalog" targetRef="N0_catalog" name="No"/>
+  </bpmn:process>
+  <bpmn:collaboration id="Collab_catalog">
+    <bpmn:participant id="Pool_catalog" name="Justin’s Hobby Depot and customer workflow" processRef="Process_catalog"/>
+  </bpmn:collaboration>
+  <bpmndi:BPMNDiagram id="Diagram_catalog">
+    <bpmndi:BPMNPlane id="Plane_catalog" bpmnElement="Collab_catalog">
+      <bpmndi:BPMNShape id="Shape_Pool_catalog" bpmnElement="Pool_catalog" isHorizontal="true">
+        <dc:Bounds x="30" y="85" width="1440" height="1260"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_0_catalog" bpmnElement="Lane_0_catalog" isHorizontal="false">
+        <dc:Bounds x="105.0" y="85" width="682.5" height="1260"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_1_catalog" bpmnElement="Lane_1_catalog" isHorizontal="false">
+        <dc:Bounds x="787.5" y="85" width="682.5" height="1260"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_catalog" bpmnElement="Start_catalog">
+        <dc:Bounds x="423.25" y="177" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="316.25" y="229" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N0_catalog" bpmnElement="N0_catalog">
+        <dc:Bounds x="147.5" y="291" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N1_catalog" bpmnElement="N1_catalog">
+        <dc:Bounds x="147.5" y="436" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N2_catalog" bpmnElement="N2_catalog">
+        <dc:Bounds x="830.0" y="581" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N3_catalog" bpmnElement="N3_catalog">
+        <dc:Bounds x="946.6" y="748" width="64" height="64"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1020.6" y="732" width="389.025" height="100"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N4_catalog" bpmnElement="N4_catalog">
+        <dc:Bounds x="830.0" y="871" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N5_catalog" bpmnElement="N5_catalog">
+        <dc:Bounds x="830.0" y="1016" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_catalog" bpmnElement="End_catalog">
+        <dc:Bounds x="1105.75" y="1192" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="998.75" y="1244" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_0_catalog" bpmnElement="Flow_0_catalog">
+        <di:waypoint x="446.25" y="223"/>
+        <di:waypoint x="446.25" y="291"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_1_catalog" bpmnElement="Flow_1_catalog">
+        <di:waypoint x="446.25" y="399"/>
+        <di:waypoint x="446.25" y="436"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_2_catalog" bpmnElement="Flow_2_catalog">
+        <di:waypoint x="446.25" y="544"/>
+        <di:waypoint x="446.25" y="564"/>
+        <di:waypoint x="1128.75" y="564"/>
+        <di:waypoint x="1128.75" y="581"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_3_catalog" bpmnElement="Flow_3_catalog">
+        <di:waypoint x="1128.75" y="689"/>
+        <di:waypoint x="1128.75" y="709"/>
+        <di:waypoint x="978.6" y="709"/>
+        <di:waypoint x="978.6" y="748"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_4_catalog" bpmnElement="Flow_4_catalog">
+        <di:waypoint x="978.6" y="812"/>
+        <di:waypoint x="978.6" y="832"/>
+        <di:waypoint x="1128.75" y="832"/>
+        <di:waypoint x="1128.75" y="871"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_5_catalog" bpmnElement="Flow_5_catalog">
+        <di:waypoint x="1128.75" y="979"/>
+        <di:waypoint x="1128.75" y="1016"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_6_catalog" bpmnElement="Flow_6_catalog">
+        <di:waypoint x="1128.75" y="1124"/>
+        <di:waypoint x="1128.75" y="1192"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_7_catalog" bpmnElement="Flow_7_catalog">
+        <di:waypoint x="946.6" y="780.0"/>
+        <di:waypoint x="805.5" y="780.0"/>
+        <di:waypoint x="805.5" y="269"/>
+        <di:waypoint x="446.25" y="269"/>
+        <di:waypoint x="446.25" y="291"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

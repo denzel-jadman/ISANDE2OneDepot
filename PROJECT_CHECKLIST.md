@@ -33,6 +33,12 @@ Updated November 28, 2026. Checked items are implemented or completed. The notes
 - [x] Review the store’s paper sales invoice sample. Keep the walk-in form focused on items, quantities, and total, with an automatic OneDepot sale reference.
 - [x] Push the inventory, restocking, and online checkout work to GitHub `main` in commit `c8113a2`.
 
+- [x] Standardize all 49 active product codes as OD-0001–OD-0049, synchronize catalog import codes, and retain a legacy-code mapping. Prices, quantities, photos, and transaction links are preserved.
+
+- [x] Reformat owner/staff repair screens with collapsed new-ticket intake, status summary filters, compact ticket cards, visible next steps/payment balances, and expandable work/billing details. Keep assignment near the top of details and preserve full-payment release controls.
+
+- [x] Simplify owner Order Requests with status summary filters, customer/phone/reference/product search, compact totals/previews, clear next steps, expandable details/actions, and completed-order history with visible completion feedback.
+
 ## In progress
 
 - [x] Import the collected product names, categories, and matching photos locally with unique SKUs. The active catalog contains 49 products, including 42 from the second batch; current prices and quantities are approved by Denzel as the presentation dataset on November 24, 2026.
@@ -43,7 +49,13 @@ Updated November 28, 2026. Checked items are implemented or completed. The notes
 
 ## Next up
 
-- [ ] Merge the revised Word sections into the editable source paper, redraw the affected BPMN diagrams, update screenshots and contents, and confirm author credits. Retain historical interview wording and add dated follow-up clarifications.
+- [x] Prepare the complete aligned Word paper in `outputs/paper-aligned/OneDepot_System_Documentation_Aligned.docx`, including current workflows, screen layouts, process models, training/conversion plans and corrected cost-benefit calculations. Preserve the General Problem and historical interviews.
+- [ ] Group review the revised paper, author credits and planning assumptions before submission.
+- [x] Replace to-be diagrams with ten BPMN models and editable, schema-validated BPMN files covering inventory/photos, sales, purchasing, orders, repair intake, parts, billing/release, payouts and excess deposits.
+- [x] Add application-generated report samples, three proposed operating fallback forms, a separate role-based user manual and a corrected planning cost workbook under `outputs/paper-aligned`.
+- [ ] Replace the explicitly labeled invoice field reconstruction with the original owner-provided invoice photograph when reattached. The original temporary attachment is unavailable.
+- [x] Add owner product photo selection, preview, replacement and removal; add CSV photo matching with batch selection, SKU/name matching and per-product confirmation. Store uploads separately from the CSV and link them to the shared catalog.
+- [ ] Before store use, include owner-uploaded product photos and legacy catalog assets in the tested backup and deployment procedure.
 - [x] Add automatic in-app stock alerts on Owner home and a full Stock alerts page. Refresh every minute while visible and on window focus; show out-of-stock items first and support manual refresh.
 - [x] Suggest replenishment to twice the low-stock threshold (minimum 1), subtracting available units and outstanding draft, sent, and partial purchase orders. Prepare an editable supplier order after checking the latest suggestion; prefill an editable supplier cost estimate before saving. This is a starting replenishment rule, not demand forecasting or automatic purchasing.
 - [ ] Have the owner confirm the suggested replenishment rule and adjust product thresholds against verified stock. Email, SMS, and background notifications outside an open app are not implemented.

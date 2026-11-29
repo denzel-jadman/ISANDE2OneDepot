@@ -1,0 +1,185 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_import" targetNamespace="https://onedepot.example/bpmn" exporter="OneDepot documentation">
+  <bpmn:process id="Process_import" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_import">
+      <bpmn:lane id="Lane_0_import" name="Owner">
+        <bpmn:flowNodeRef>Start_import</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N0_import</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N3_import</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_1_import" name="OneDepot">
+        <bpmn:flowNodeRef>N1_import</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N2_import</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N4_import</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N5_import</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N6_import</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_import</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_import" name="Start">
+      <bpmn:outgoing>Flow_0_import</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="N0_import" name="Select CSV and request preview">
+      <bpmn:incoming>Flow_0_import</bpmn:incoming>
+      <bpmn:incoming>Flow_8_import</bpmn:incoming>
+      <bpmn:outgoing>Flow_1_import</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="N1_import" name="Validate rows, duplicates and suppliers">
+      <bpmn:incoming>Flow_1_import</bpmn:incoming>
+      <bpmn:outgoing>Flow_2_import</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="N2_import" name="Rows valid?" default="Flow_8_import">
+      <bpmn:incoming>Flow_2_import</bpmn:incoming>
+      <bpmn:outgoing>Flow_3_import</bpmn:outgoing>
+      <bpmn:outgoing>Flow_8_import</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="N3_import" name="Match photos and inspect previews">
+      <bpmn:incoming>Flow_3_import</bpmn:incoming>
+      <bpmn:incoming>Flow_9_import</bpmn:incoming>
+      <bpmn:outgoing>Flow_4_import</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="N4_import" name="Upload images and revalidate rows">
+      <bpmn:incoming>Flow_4_import</bpmn:incoming>
+      <bpmn:outgoing>Flow_5_import</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="N5_import" name="Upload and validation succeed?" default="Flow_9_import">
+      <bpmn:incoming>Flow_5_import</bpmn:incoming>
+      <bpmn:outgoing>Flow_6_import</bpmn:outgoing>
+      <bpmn:outgoing>Flow_9_import</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="N6_import" name="Commit products and opening movements">
+      <bpmn:incoming>Flow_6_import</bpmn:incoming>
+      <bpmn:outgoing>Flow_7_import</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_import" name="Complete">
+      <bpmn:incoming>Flow_7_import</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_0_import" sourceRef="Start_import" targetRef="N0_import"/>
+    <bpmn:sequenceFlow id="Flow_1_import" sourceRef="N0_import" targetRef="N1_import"/>
+    <bpmn:sequenceFlow id="Flow_2_import" sourceRef="N1_import" targetRef="N2_import"/>
+    <bpmn:sequenceFlow id="Flow_3_import" sourceRef="N2_import" targetRef="N3_import" name="Yes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">conditionSatisfied</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_4_import" sourceRef="N3_import" targetRef="N4_import"/>
+    <bpmn:sequenceFlow id="Flow_5_import" sourceRef="N4_import" targetRef="N5_import"/>
+    <bpmn:sequenceFlow id="Flow_6_import" sourceRef="N5_import" targetRef="N6_import" name="Yes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">conditionSatisfied</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_7_import" sourceRef="N6_import" targetRef="End_import"/>
+    <bpmn:sequenceFlow id="Flow_8_import" sourceRef="N2_import" targetRef="N0_import" name="No"/>
+    <bpmn:sequenceFlow id="Flow_9_import" sourceRef="N5_import" targetRef="N3_import" name="No"/>
+  </bpmn:process>
+  <bpmn:collaboration id="Collab_import">
+    <bpmn:participant id="Pool_import" name="Justin’s Hobby Depot and customer workflow" processRef="Process_import"/>
+  </bpmn:collaboration>
+  <bpmndi:BPMNDiagram id="Diagram_import">
+    <bpmndi:BPMNPlane id="Plane_import" bpmnElement="Collab_import">
+      <bpmndi:BPMNShape id="Shape_Pool_import" bpmnElement="Pool_import" isHorizontal="true">
+        <dc:Bounds x="30" y="85" width="1440" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_0_import" bpmnElement="Lane_0_import" isHorizontal="false">
+        <dc:Bounds x="105.0" y="85" width="682.5" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_1_import" bpmnElement="Lane_1_import" isHorizontal="false">
+        <dc:Bounds x="787.5" y="85" width="682.5" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_import" bpmnElement="Start_import">
+        <dc:Bounds x="423.25" y="177" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="316.25" y="229" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N0_import" bpmnElement="N0_import">
+        <dc:Bounds x="147.5" y="291" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N1_import" bpmnElement="N1_import">
+        <dc:Bounds x="830.0" y="436" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N2_import" bpmnElement="N2_import">
+        <dc:Bounds x="946.6" y="603" width="64" height="64"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1020.6" y="587" width="389.025" height="100"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N3_import" bpmnElement="N3_import">
+        <dc:Bounds x="147.5" y="726" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N4_import" bpmnElement="N4_import">
+        <dc:Bounds x="830.0" y="871" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N5_import" bpmnElement="N5_import">
+        <dc:Bounds x="946.6" y="1038" width="64" height="64"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1020.6" y="1022" width="389.025" height="100"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N6_import" bpmnElement="N6_import">
+        <dc:Bounds x="830.0" y="1161" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_import" bpmnElement="End_import">
+        <dc:Bounds x="1105.75" y="1337" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="998.75" y="1389" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_0_import" bpmnElement="Flow_0_import">
+        <di:waypoint x="446.25" y="223"/>
+        <di:waypoint x="446.25" y="291"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_1_import" bpmnElement="Flow_1_import">
+        <di:waypoint x="446.25" y="399"/>
+        <di:waypoint x="446.25" y="419"/>
+        <di:waypoint x="1128.75" y="419"/>
+        <di:waypoint x="1128.75" y="436"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_2_import" bpmnElement="Flow_2_import">
+        <di:waypoint x="1128.75" y="544"/>
+        <di:waypoint x="1128.75" y="564"/>
+        <di:waypoint x="978.6" y="564"/>
+        <di:waypoint x="978.6" y="603"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_3_import" bpmnElement="Flow_3_import">
+        <di:waypoint x="978.6" y="667"/>
+        <di:waypoint x="978.6" y="687"/>
+        <di:waypoint x="446.25" y="687"/>
+        <di:waypoint x="446.25" y="726"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_4_import" bpmnElement="Flow_4_import">
+        <di:waypoint x="446.25" y="834"/>
+        <di:waypoint x="446.25" y="854"/>
+        <di:waypoint x="1128.75" y="854"/>
+        <di:waypoint x="1128.75" y="871"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_5_import" bpmnElement="Flow_5_import">
+        <di:waypoint x="1128.75" y="979"/>
+        <di:waypoint x="1128.75" y="999"/>
+        <di:waypoint x="978.6" y="999"/>
+        <di:waypoint x="978.6" y="1038"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_6_import" bpmnElement="Flow_6_import">
+        <di:waypoint x="978.6" y="1102"/>
+        <di:waypoint x="978.6" y="1122"/>
+        <di:waypoint x="1128.75" y="1122"/>
+        <di:waypoint x="1128.75" y="1161"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_7_import" bpmnElement="Flow_7_import">
+        <di:waypoint x="1128.75" y="1269"/>
+        <di:waypoint x="1128.75" y="1337"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_8_import" bpmnElement="Flow_8_import">
+        <di:waypoint x="946.6" y="635.0"/>
+        <di:waypoint x="805.5" y="635.0"/>
+        <di:waypoint x="805.5" y="269"/>
+        <di:waypoint x="446.25" y="269"/>
+        <di:waypoint x="446.25" y="291"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_9_import" bpmnElement="Flow_9_import">
+        <di:waypoint x="946.6" y="1070.0"/>
+        <di:waypoint x="805.5" y="1070.0"/>
+        <di:waypoint x="805.5" y="704"/>
+        <di:waypoint x="446.25" y="704"/>
+        <di:waypoint x="446.25" y="726"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

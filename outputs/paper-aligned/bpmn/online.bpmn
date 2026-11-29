@@ -1,0 +1,186 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_online" targetNamespace="https://onedepot.example/bpmn" exporter="OneDepot documentation">
+  <bpmn:process id="Process_online" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_online">
+      <bpmn:lane id="Lane_0_online" name="Customer">
+        <bpmn:flowNodeRef>Start_online</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N0_online</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N1_online</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_1_online" name="Owner">
+        <bpmn:flowNodeRef>N2_online</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N3_online</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N5_online</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N6_online</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_2_online" name="OneDepot">
+        <bpmn:flowNodeRef>N4_online</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N7_online</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_online</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_online" name="Start">
+      <bpmn:outgoing>Flow_0_online</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="N0_online" name="Review cart and sign in">
+      <bpmn:incoming>Flow_0_online</bpmn:incoming>
+      <bpmn:outgoing>Flow_1_online</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="N1_online" name="Submit details and GCash proof">
+      <bpmn:incoming>Flow_1_online</bpmn:incoming>
+      <bpmn:incoming>Flow_9_online</bpmn:incoming>
+      <bpmn:outgoing>Flow_2_online</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:manualTask id="N2_online" name="Verify actual GCash payment">
+      <bpmn:incoming>Flow_2_online</bpmn:incoming>
+      <bpmn:outgoing>Flow_3_online</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:exclusiveGateway id="N3_online" name="Payment proof accepted?" default="Flow_9_online">
+      <bpmn:incoming>Flow_3_online</bpmn:incoming>
+      <bpmn:outgoing>Flow_4_online</bpmn:outgoing>
+      <bpmn:outgoing>Flow_9_online</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="N4_online" name="Recheck stock and confirm order">
+      <bpmn:incoming>Flow_4_online</bpmn:incoming>
+      <bpmn:outgoing>Flow_5_online</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:manualTask id="N5_online" name="Book Maxim and share driver link">
+      <bpmn:incoming>Flow_5_online</bpmn:incoming>
+      <bpmn:outgoing>Flow_6_online</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:userTask id="N6_online" name="Confirm completed delivery">
+      <bpmn:incoming>Flow_6_online</bpmn:incoming>
+      <bpmn:outgoing>Flow_7_online</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="N7_online" name="Include eligible completed sale in reports">
+      <bpmn:incoming>Flow_7_online</bpmn:incoming>
+      <bpmn:outgoing>Flow_8_online</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_online" name="Complete">
+      <bpmn:incoming>Flow_8_online</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_0_online" sourceRef="Start_online" targetRef="N0_online"/>
+    <bpmn:sequenceFlow id="Flow_1_online" sourceRef="N0_online" targetRef="N1_online"/>
+    <bpmn:sequenceFlow id="Flow_2_online" sourceRef="N1_online" targetRef="N2_online"/>
+    <bpmn:sequenceFlow id="Flow_3_online" sourceRef="N2_online" targetRef="N3_online"/>
+    <bpmn:sequenceFlow id="Flow_4_online" sourceRef="N3_online" targetRef="N4_online" name="Yes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">conditionSatisfied</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_5_online" sourceRef="N4_online" targetRef="N5_online"/>
+    <bpmn:sequenceFlow id="Flow_6_online" sourceRef="N5_online" targetRef="N6_online"/>
+    <bpmn:sequenceFlow id="Flow_7_online" sourceRef="N6_online" targetRef="N7_online"/>
+    <bpmn:sequenceFlow id="Flow_8_online" sourceRef="N7_online" targetRef="End_online"/>
+    <bpmn:sequenceFlow id="Flow_9_online" sourceRef="N3_online" targetRef="N1_online" name="No"/>
+  </bpmn:process>
+  <bpmn:collaboration id="Collab_online">
+    <bpmn:participant id="Pool_online" name="Justin’s Hobby Depot and customer workflow" processRef="Process_online"/>
+  </bpmn:collaboration>
+  <bpmndi:BPMNDiagram id="Diagram_online">
+    <bpmndi:BPMNPlane id="Plane_online" bpmnElement="Collab_online">
+      <bpmndi:BPMNShape id="Shape_Pool_online" bpmnElement="Pool_online" isHorizontal="true">
+        <dc:Bounds x="30" y="85" width="1440" height="1550"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_0_online" bpmnElement="Lane_0_online" isHorizontal="false">
+        <dc:Bounds x="105.0" y="85" width="455.0" height="1550"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_1_online" bpmnElement="Lane_1_online" isHorizontal="false">
+        <dc:Bounds x="560.0" y="85" width="455.0" height="1550"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_2_online" bpmnElement="Lane_2_online" isHorizontal="false">
+        <dc:Bounds x="1015.0" y="85" width="455.0" height="1550"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_online" bpmnElement="Start_online">
+        <dc:Bounds x="309.5" y="177" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="202.5" y="229" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N0_online" bpmnElement="N0_online">
+        <dc:Bounds x="147.5" y="291" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N1_online" bpmnElement="N1_online">
+        <dc:Bounds x="147.5" y="436" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N2_online" bpmnElement="N2_online">
+        <dc:Bounds x="602.5" y="581" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N3_online" bpmnElement="N3_online">
+        <dc:Bounds x="655.4" y="748" width="64" height="64"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="729.4" y="732" width="259.34999999999997" height="100"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N4_online" bpmnElement="N4_online">
+        <dc:Bounds x="1057.5" y="871" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N5_online" bpmnElement="N5_online">
+        <dc:Bounds x="602.5" y="1016" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N6_online" bpmnElement="N6_online">
+        <dc:Bounds x="602.5" y="1161" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N7_online" bpmnElement="N7_online">
+        <dc:Bounds x="1057.5" y="1306" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_online" bpmnElement="End_online">
+        <dc:Bounds x="1219.5" y="1482" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1112.5" y="1534" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_0_online" bpmnElement="Flow_0_online">
+        <di:waypoint x="332.5" y="223"/>
+        <di:waypoint x="332.5" y="291"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_1_online" bpmnElement="Flow_1_online">
+        <di:waypoint x="332.5" y="399"/>
+        <di:waypoint x="332.5" y="436"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_2_online" bpmnElement="Flow_2_online">
+        <di:waypoint x="332.5" y="544"/>
+        <di:waypoint x="332.5" y="564"/>
+        <di:waypoint x="787.5" y="564"/>
+        <di:waypoint x="787.5" y="581"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_3_online" bpmnElement="Flow_3_online">
+        <di:waypoint x="787.5" y="689"/>
+        <di:waypoint x="787.5" y="709"/>
+        <di:waypoint x="687.4" y="709"/>
+        <di:waypoint x="687.4" y="748"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_4_online" bpmnElement="Flow_4_online">
+        <di:waypoint x="687.4" y="812"/>
+        <di:waypoint x="687.4" y="832"/>
+        <di:waypoint x="1242.5" y="832"/>
+        <di:waypoint x="1242.5" y="871"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_5_online" bpmnElement="Flow_5_online">
+        <di:waypoint x="1242.5" y="979"/>
+        <di:waypoint x="1242.5" y="999"/>
+        <di:waypoint x="787.5" y="999"/>
+        <di:waypoint x="787.5" y="1016"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_6_online" bpmnElement="Flow_6_online">
+        <di:waypoint x="787.5" y="1124"/>
+        <di:waypoint x="787.5" y="1161"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_7_online" bpmnElement="Flow_7_online">
+        <di:waypoint x="787.5" y="1269"/>
+        <di:waypoint x="787.5" y="1289"/>
+        <di:waypoint x="1242.5" y="1289"/>
+        <di:waypoint x="1242.5" y="1306"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_8_online" bpmnElement="Flow_8_online">
+        <di:waypoint x="1242.5" y="1414"/>
+        <di:waypoint x="1242.5" y="1482"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_9_online" bpmnElement="Flow_9_online">
+        <di:waypoint x="655.4" y="780.0"/>
+        <di:waypoint x="578.0" y="780.0"/>
+        <di:waypoint x="578.0" y="414"/>
+        <di:waypoint x="332.5" y="414"/>
+        <di:waypoint x="332.5" y="436"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

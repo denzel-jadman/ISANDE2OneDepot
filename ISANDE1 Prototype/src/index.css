@@ -46,6 +46,21 @@
     inset: 0;
     width: 100%;
     border: 0 !important;
+    padding: 12mm;
+    box-sizing: border-box;
+    overflow: visible !important;
+  }
+
+  .purchase-order-print-target * {
+    color: #000 !important;
+  }
+
+  .purchase-order-print-target .overflow-x-auto {
+    overflow: visible !important;
+  }
+
+  .purchase-order-print-target tr {
+    break-inside: avoid;
   }
 
   .purchase-order-print-target .purchase-order-actions {

@@ -1,0 +1,190 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_intake" targetNamespace="https://onedepot.example/bpmn" exporter="OneDepot documentation">
+  <bpmn:process id="Process_intake" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_intake">
+      <bpmn:lane id="Lane_0_intake" name="Owner or staff">
+        <bpmn:flowNodeRef>Start_intake</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N0_intake</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N4_intake</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_1_intake" name="Owner">
+        <bpmn:flowNodeRef>N1_intake</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N3_intake</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_2_intake" name="OneDepot">
+        <bpmn:flowNodeRef>N2_intake</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N5_intake</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N6_intake</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_intake</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_intake" name="Start">
+      <bpmn:outgoing>Flow_0_intake</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="N0_intake" name="Link customer, unit, issue and job type">
+      <bpmn:incoming>Flow_0_intake</bpmn:incoming>
+      <bpmn:outgoing>Flow_1_intake</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="N1_intake" name="Assign available gunsmith">
+      <bpmn:incoming>Flow_1_intake</bpmn:incoming>
+      <bpmn:outgoing>Flow_2_intake</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="N2_intake" name="Build job?" default="Flow_8_intake">
+      <bpmn:incoming>Flow_2_intake</bpmn:incoming>
+      <bpmn:outgoing>Flow_3_intake</bpmn:outgoing>
+      <bpmn:outgoing>Flow_8_intake</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="N3_intake" name="Approve build quotation">
+      <bpmn:incoming>Flow_3_intake</bpmn:incoming>
+      <bpmn:outgoing>Flow_4_intake</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="N4_intake" name="Verify and record 50 percent deposit">
+      <bpmn:incoming>Flow_4_intake</bpmn:incoming>
+      <bpmn:incoming>Flow_9_intake</bpmn:incoming>
+      <bpmn:outgoing>Flow_5_intake</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="N5_intake" name="Required build deposit received?" default="Flow_9_intake">
+      <bpmn:incoming>Flow_5_intake</bpmn:incoming>
+      <bpmn:outgoing>Flow_6_intake</bpmn:outgoing>
+      <bpmn:outgoing>Flow_9_intake</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="N6_intake" name="Allow assigned work to start">
+      <bpmn:incoming>Flow_6_intake</bpmn:incoming>
+      <bpmn:incoming>Flow_8_intake</bpmn:incoming>
+      <bpmn:outgoing>Flow_7_intake</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End_intake" name="Complete">
+      <bpmn:incoming>Flow_7_intake</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_0_intake" sourceRef="Start_intake" targetRef="N0_intake"/>
+    <bpmn:sequenceFlow id="Flow_1_intake" sourceRef="N0_intake" targetRef="N1_intake"/>
+    <bpmn:sequenceFlow id="Flow_2_intake" sourceRef="N1_intake" targetRef="N2_intake"/>
+    <bpmn:sequenceFlow id="Flow_3_intake" sourceRef="N2_intake" targetRef="N3_intake" name="Yes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">conditionSatisfied</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_4_intake" sourceRef="N3_intake" targetRef="N4_intake"/>
+    <bpmn:sequenceFlow id="Flow_5_intake" sourceRef="N4_intake" targetRef="N5_intake"/>
+    <bpmn:sequenceFlow id="Flow_6_intake" sourceRef="N5_intake" targetRef="N6_intake" name="Yes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">conditionSatisfied</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_7_intake" sourceRef="N6_intake" targetRef="End_intake"/>
+    <bpmn:sequenceFlow id="Flow_8_intake" sourceRef="N2_intake" targetRef="N6_intake" name="No"/>
+    <bpmn:sequenceFlow id="Flow_9_intake" sourceRef="N5_intake" targetRef="N4_intake" name="No"/>
+  </bpmn:process>
+  <bpmn:collaboration id="Collab_intake">
+    <bpmn:participant id="Pool_intake" name="Justin’s Hobby Depot and customer workflow" processRef="Process_intake"/>
+  </bpmn:collaboration>
+  <bpmndi:BPMNDiagram id="Diagram_intake">
+    <bpmndi:BPMNPlane id="Plane_intake" bpmnElement="Collab_intake">
+      <bpmndi:BPMNShape id="Shape_Pool_intake" bpmnElement="Pool_intake" isHorizontal="true">
+        <dc:Bounds x="30" y="85" width="1440" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_0_intake" bpmnElement="Lane_0_intake" isHorizontal="false">
+        <dc:Bounds x="105.0" y="85" width="455.0" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_1_intake" bpmnElement="Lane_1_intake" isHorizontal="false">
+        <dc:Bounds x="560.0" y="85" width="455.0" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_2_intake" bpmnElement="Lane_2_intake" isHorizontal="false">
+        <dc:Bounds x="1015.0" y="85" width="455.0" height="1405"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_intake" bpmnElement="Start_intake">
+        <dc:Bounds x="309.5" y="177" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="202.5" y="229" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N0_intake" bpmnElement="N0_intake">
+        <dc:Bounds x="147.5" y="291" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N1_intake" bpmnElement="N1_intake">
+        <dc:Bounds x="602.5" y="436" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N2_intake" bpmnElement="N2_intake">
+        <dc:Bounds x="1110.4" y="603" width="64" height="64"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1184.4" y="587" width="259.34999999999997" height="100"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N3_intake" bpmnElement="N3_intake">
+        <dc:Bounds x="602.5" y="726" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N4_intake" bpmnElement="N4_intake">
+        <dc:Bounds x="147.5" y="871" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N5_intake" bpmnElement="N5_intake">
+        <dc:Bounds x="1110.4" y="1038" width="64" height="64"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1184.4" y="1022" width="259.34999999999997" height="100"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N6_intake" bpmnElement="N6_intake">
+        <dc:Bounds x="1057.5" y="1161" width="370.0" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_intake" bpmnElement="End_intake">
+        <dc:Bounds x="1219.5" y="1337" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1112.5" y="1389" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_0_intake" bpmnElement="Flow_0_intake">
+        <di:waypoint x="332.5" y="223"/>
+        <di:waypoint x="332.5" y="291"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_1_intake" bpmnElement="Flow_1_intake">
+        <di:waypoint x="332.5" y="399"/>
+        <di:waypoint x="332.5" y="419"/>
+        <di:waypoint x="787.5" y="419"/>
+        <di:waypoint x="787.5" y="436"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_2_intake" bpmnElement="Flow_2_intake">
+        <di:waypoint x="787.5" y="544"/>
+        <di:waypoint x="787.5" y="564"/>
+        <di:waypoint x="1142.4" y="564"/>
+        <di:waypoint x="1142.4" y="603"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_3_intake" bpmnElement="Flow_3_intake">
+        <di:waypoint x="1142.4" y="667"/>
+        <di:waypoint x="1142.4" y="687"/>
+        <di:waypoint x="787.5" y="687"/>
+        <di:waypoint x="787.5" y="726"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_4_intake" bpmnElement="Flow_4_intake">
+        <di:waypoint x="787.5" y="834"/>
+        <di:waypoint x="787.5" y="854"/>
+        <di:waypoint x="332.5" y="854"/>
+        <di:waypoint x="332.5" y="871"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_5_intake" bpmnElement="Flow_5_intake">
+        <di:waypoint x="332.5" y="979"/>
+        <di:waypoint x="332.5" y="999"/>
+        <di:waypoint x="1142.4" y="999"/>
+        <di:waypoint x="1142.4" y="1038"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_6_intake" bpmnElement="Flow_6_intake">
+        <di:waypoint x="1142.4" y="1102"/>
+        <di:waypoint x="1142.4" y="1122"/>
+        <di:waypoint x="1242.5" y="1122"/>
+        <di:waypoint x="1242.5" y="1161"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_7_intake" bpmnElement="Flow_7_intake">
+        <di:waypoint x="1242.5" y="1269"/>
+        <di:waypoint x="1242.5" y="1337"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_8_intake" bpmnElement="Flow_8_intake">
+        <di:waypoint x="1110.4" y="635.0"/>
+        <di:waypoint x="1033.0" y="635.0"/>
+        <di:waypoint x="1033.0" y="1139"/>
+        <di:waypoint x="1242.5" y="1139"/>
+        <di:waypoint x="1242.5" y="1161"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_9_intake" bpmnElement="Flow_9_intake">
+        <di:waypoint x="1110.4" y="1070.0"/>
+        <di:waypoint x="1033.0" y="1070.0"/>
+        <di:waypoint x="1033.0" y="849"/>
+        <di:waypoint x="332.5" y="849"/>
+        <di:waypoint x="332.5" y="871"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

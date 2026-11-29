@@ -6,6 +6,7 @@ import { voidSale, voidRepairPayment } from "./corrections.js";
 import { recoveryAccounts, issuePasswordReset, resetPassword } from "./passwordRecovery.js";
 import { createProduct, integer, problem, productInput, supplierInput } from "./inventory.js";
 import { inventoryImport } from "./inventoryImport.js";
+import { productPhotoDirectory, uploadProductPhoto } from "./productPhotos.js";
 import { restocking } from "./restocking.js";
 import { listWalkInSales, recordRepairParts, recordWalkInSale } from "./walkInSales.js";
 import { approveRepairBill, recordRepairPayment, recordRepairRefund } from "./repairBilling.js";
@@ -46,6 +47,10 @@ function sign(expiration) {
 }
 
 app.disable("x-powered-by");
+app.use("/product-photos/uploads", express.static(productPhotoDirectory, {
+  immutable: true, maxAge: "1y", dotfiles: "deny",
+  setHeaders: (res) => res.set("X-Content-Type-Options", "nosniff"),
+}), (_req, res) => res.sendStatus(404));
 app.use("/api/inventory", api);
 api.use((_req, res, next) => {
   res.set("Cache-Control", "no-store");
@@ -116,6 +121,7 @@ api.use(async (req, _res, next) => {
 
 api.get("/session", (req, res) => req.inventoryAccount.role === "OWNER"
   ? res.sendStatus(204) : res.json({ account: req.inventoryAccount }));
+api.post("/product-photos", express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: "5mb" }), uploadProductPhoto);
 api.get("/staff-accounts", listStaffAccounts);
 api.post("/staff-accounts", createStaffAccount);
 api.patch("/staff-accounts/:id/access", setStaffAccess);
@@ -243,6 +249,9 @@ app.use((error, req, res, _next) => {
   }
   if (error.status === 413 && req.path === "/api/inventory/checkout/proof") {
     return res.status(413).json({ error: "The upload is too large. Receipt images can be up to 2 MB." });
+  }
+  if (error.status === 413 && req.path === "/api/inventory/product-photos") {
+    return res.status(413).json({ error: "This photo is too large. Choose a photo up to 5 MB." });
   }
   if (error.status && error.status < 500) return res.status(error.status).json({ error: error.message, code: error.code });
   console.error(error);

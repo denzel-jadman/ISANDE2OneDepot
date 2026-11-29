@@ -84,17 +84,29 @@ async function checkDuplicates(rows, file, field, label, lookup, issues) {
 
 async function planImport(client, batch) {
   const issues = [];
+  const productPhotos = batch?.productPhotos ?? {};
+  if (!productPhotos || typeof productPhotos !== "object" || Array.isArray(productPhotos)
+    || Object.keys(productPhotos).length > maxRows) {
+    throw problem(400, "Check the selected product photos and preview the import again.");
+  }
   const suppliers = validatedRows("suppliers", batch?.suppliersCsv, issues, (values) => ({
     data: supplierInput(values),
   }));
   const products = validatedRows("inventory", batch?.inventoryCsv, issues, (values) => ({
     data: productInput({
       ...values,
+      ...(Object.hasOwn(productPhotos, values.sku) ? { photoPath: productPhotos[values.sku] } : {}),
       quantity: wholeNumber(values.quantity),
       lowStockAt: values.lowStockAt === "" ? 5 : wholeNumber(values.lowStockAt),
     }),
     supplier: optionalText(values.supplier, "Supplier name", 160),
   }));
+
+  for (const sku of Object.keys(productPhotos)) {
+    if (!products.some((entry) => entry.data.sku === sku)) {
+      issues.push({ file: "inventory", row: null, message: `Photo selection for SKU "${sku}" has no valid product row. Preview the CSV again.` });
+    }
+  }
 
   if (!suppliers.length && !products.length && !issues.length) {
     issues.push({ file: null, row: null, message: "Choose at least one CSV with data rows." });

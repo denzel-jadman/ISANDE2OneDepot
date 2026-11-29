@@ -29,6 +29,9 @@ export default function OrderRequests() {
   const [saving, setSaving] = useState(null);
   const [confirming, setConfirming] = useState(null);
   const [feedback, setFeedback] = useState(null);
+  const [filter, setFilter] = useState("active");
+  const [search, setSearch] = useState("");
+  const [expanded, setExpanded] = useState({});
 
   useEffect(() => {
     const controller = new AbortController();
@@ -46,8 +49,10 @@ export default function OrderRequests() {
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
-    return () => controller.abort();
+      return () => controller.abort();
   }, [refresh]);
+
+  useEffect(() => { setExpanded({}); setConfirming(null); }, [filter]);
 
   async function updateOrder(order, action) {
     const { id } = order;
@@ -70,10 +75,24 @@ export default function OrderRequests() {
     }
   }
 
+    const filters = [
+    { id: "active", label: "Active orders", matches: (order) => !order.completedAt },
+    { id: "review", label: "Needs review", matches: (order) => !order.reviewedAt && !order.completedAt && !order.proofNeedsReplacement },
+    { id: "confirm", label: "Ready to confirm", matches: (order) => order.reviewedAt && !order.confirmedAt && !order.completedAt },
+    { id: "delivery", label: "To hand over", matches: (order) => order.confirmedAt && !order.completedAt },
+    { id: "waiting", label: "Waiting for receipt", matches: (order) => !order.completedAt && !!order.proofNeedsReplacement },
+    { id: "completed", label: "Completed", matches: (order) => !!order.completedAt },
+    { id: "all", label: "All orders", matches: () => true },
+  ];
+  const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = orders.filter((order) => filters.find((item) => item.id === filter).matches(order)
+    && terms.every((term) => `${order.reference} ${order.name} ${order.phone} ${order.items.map((item) => `${item.name} ${item.sku}`).join(" ")}`.toLowerCase().includes(term)))
+    .sort((a, b) => filter === "completed" || filter === "all" ? b.id - a.id : a.id - b.id);
+
   return (
     <>
       <InventoryNavbar />
-      <main className="mx-auto max-w-4xl px-5 py-8">
+      <main className="mx-auto max-w-5xl px-5 py-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="font-heading text-3xl">Customer order requests</h1>
@@ -87,21 +106,44 @@ export default function OrderRequests() {
             className="min-h-11 rounded-card border border-gray-700 px-4 font-semibold text-amber disabled:opacity-50">Refresh list</button>
         </div>
 
+        <div role="group" aria-label="Order status filters" className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {filters.slice(0, 4).map((group) => <button key={group.id} type="button" aria-pressed={filter === group.id} onClick={() => setFilter(group.id)}
+            className={`rounded-card border bg-panel p-4 text-left ${filter === group.id ? "border-amber ring-1 ring-amber" : "border-gray-700"}`}>
+            <span className="block font-heading text-3xl text-amber">{loading ? "—" : orders.filter(group.matches).length}</span><span className="mt-1 block font-semibold">{group.label}</span>
+          </button>)}
+        </div>
+        <section aria-label="Find orders" className="mt-4 space-y-3 rounded-card border border-gray-700 bg-panel p-4">
+          <div className="grid gap-3 md:grid-cols-[1fr_240px]">
+            <label className="min-w-0 font-semibold">Find an order<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Customer, phone, order number, or product" className="mt-1 min-h-11 w-full rounded-card border border-gray-600 bg-gunmetal px-3" /></label>
+            <label className="font-semibold">Show orders<select aria-label="Show orders" value={filter} onChange={(event) => setFilter(event.target.value)} className="mt-1 min-h-11 w-full rounded-card border border-gray-600 bg-gunmetal px-3">
+              {filters.map((group) => <option key={group.id} value={group.id}>{group.label}</option>)}
+            </select></label>
+          </div>
+          {!loading && <p role="status" className="text-sm text-gray-300">{shown.length} matching orders · {filter === "completed" || filter === "all" ? "newest first" : "oldest first"}</p>}
+          {(search || filter !== "active") && <button type="button" className="min-h-11 text-amber underline" onClick={() => { setSearch(""); setFilter("active"); }}>Clear filters</button>}
+        </section>
         {error && <p role="alert" className="my-4 rounded-card border border-warning/60 p-3 text-[#F6A59F]">{error}</p>}
         {loading ? <p role="status" className="mt-5 text-gray-300">Loading requests…</p>
           : !error && !orders.length && <p className="mt-5 text-gray-300">No customer requests yet.</p>}
+        {feedback && !shown.some((order) => order.id === feedback.id) && <p role={feedback.error ? "alert" : "status"} className="mt-4 rounded-card border border-gray-700 bg-panel p-4">{feedback.message} Completed orders are available under Show orders → Completed.</p>}
         <div className="mt-6 space-y-4">
-          {orders.map((order) => (
+          {!loading && orders.length > 0 && !shown.length && <p className="rounded-card border border-gray-700 bg-panel p-5">No orders match this view. Change the status or search to find an order.</p>}
+          {shown.map((order) => (
             <article key={order.id} className="rounded-card border border-gray-700 bg-panel p-5">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-heading text-xl">{order.reference}</h2>
-                <span className={`rounded-pill px-2.5 py-1 text-sm ${order.reviewedAt ? "bg-gunmetal text-gray-200" : "bg-amber text-gunmetal"}`}>
-                  {orderStage(order)}
-                </span>
+                <span className={`rounded-full px-3 py-1 text-sm font-semibold ${order.completedAt ? "bg-olive/20 text-[#BBD8A3]" : "bg-amber/15 text-amber"}`}>{orderStage(order)}</span>
               </div>
-              <p className="mt-2 font-semibold">{order.name}</p>
-              <p className="mt-1 text-gray-200">{order.phone}</p>
-              <p className="mt-1 text-sm text-gray-300">{new Date(order.createdAt).toLocaleString()}</p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto]">
+                <div className="min-w-0"><p className="break-words text-xl font-semibold">{order.name}</p><p className="mt-1 text-gray-300">{order.phone}</p><p className="mt-1 text-sm text-gray-300">{new Date(order.createdAt).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}</p></div>
+                <div><p className="text-sm text-gray-300">Order total</p><p className="text-2xl font-semibold text-amber">{money.format(order.items.reduce((sum, item) => sum + Number(item.price) * item.quantity, Number(order.deliveryFee ?? 0)))}</p><p className="mt-1 text-sm text-gray-300">{order.items.reduce((sum, item) => sum + item.quantity, 0)} units · {order.deliveryAddress ? "Maxim delivery" : "Order request"}</p></div>
+              </div>
+              <p className="mt-3 break-words text-sm text-gray-300">{order.items.slice(0, 2).map((item) => `${item.quantity} × ${item.name}`).join(" · ")}{order.items.length > 2 ? ` · +${order.items.length - 2} more products` : ""}</p>
+              <p className="mt-4 rounded-card bg-gunmetal p-3 text-gray-200">{order.completedAt ? "Order fulfilled. The details remain available for reference." : order.proofNeedsReplacement ? "Waiting for the customer to upload a replacement receipt." : !order.reviewedAt ? order.deliveryAddress ? "Check the receipt and your GCash transactions before verifying payment." : "Review the requested items and contact the customer." : !order.confirmedAt ? "Ready for confirmation. Stock is deducted when you confirm." : order.driverLink ? "Rider is on the way. Mark delivered only after the customer receives the items." : "Prepare the items for handover or arrange a Maxim delivery."}</p>
+              <button type="button" aria-expanded={!!expanded[order.id]} aria-controls={`order-details-${order.id}`} className="mt-4 min-h-11 rounded-card border border-gray-600 px-4 font-semibold text-amber" onClick={() => setExpanded((old) => ({ ...old, [order.id]: !old[order.id] }))}>
+                {expanded[order.id] ? "Close order details" : order.completedAt ? "View completed order" : "Open order details & actions"}
+              </button>
+              <div id={`order-details-${order.id}`} hidden={!expanded[order.id]} className="mt-4 border-t border-gray-700 pt-2">
               {order.deliveryAddress && <div className="mt-3 space-y-1 text-sm text-gray-200">
                 {order.demoPayment && <p className="font-semibold text-amber">Demo order</p>}
                 <p className="font-semibold">Delivery address</p>
@@ -185,6 +227,7 @@ export default function OrderRequests() {
                   </button>
                 </div>
               )}
+              </div>
             </article>
           ))}
         </div>

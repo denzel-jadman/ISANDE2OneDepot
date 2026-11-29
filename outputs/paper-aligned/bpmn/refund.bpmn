@@ -1,0 +1,153 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_refund" targetNamespace="https://onedepot.example/bpmn" exporter="OneDepot documentation">
+  <bpmn:process id="Process_refund" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_refund">
+      <bpmn:lane id="Lane_0_refund" name="Owner">
+        <bpmn:flowNodeRef>Start_refund</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N0_refund</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N2_refund</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N3_refund</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N5_refund</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_refund</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_1_refund" name="OneDepot">
+        <bpmn:flowNodeRef>N1_refund</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N4_refund</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_refund" name="Start">
+      <bpmn:outgoing>Flow_0_refund</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="N0_refund" name="Review actual parts and PHP700 labor">
+      <bpmn:incoming>Flow_0_refund</bpmn:incoming>
+      <bpmn:outgoing>Flow_1_refund</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="N1_refund" name="Net paid exceeds actual bill?" default="Flow_7_refund">
+      <bpmn:incoming>Flow_1_refund</bpmn:incoming>
+      <bpmn:outgoing>Flow_2_refund</bpmn:outgoing>
+      <bpmn:outgoing>Flow_7_refund</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="N2_refund" name="Check missing parts or incorrect entries">
+      <bpmn:incoming>Flow_2_refund</bpmn:incoming>
+      <bpmn:outgoing>Flow_3_refund</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:manualTask id="N3_refund" name="Return correct excess by Cash or GCash">
+      <bpmn:incoming>Flow_3_refund</bpmn:incoming>
+      <bpmn:outgoing>Flow_4_refund</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:serviceTask id="N4_refund" name="Record exact excess refund and audit">
+      <bpmn:incoming>Flow_4_refund</bpmn:incoming>
+      <bpmn:outgoing>Flow_5_refund</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="N5_refund" name="Proceed to final bill approval">
+      <bpmn:incoming>Flow_5_refund</bpmn:incoming>
+      <bpmn:incoming>Flow_7_refund</bpmn:incoming>
+      <bpmn:outgoing>Flow_6_refund</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End_refund" name="Complete">
+      <bpmn:incoming>Flow_6_refund</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_0_refund" sourceRef="Start_refund" targetRef="N0_refund"/>
+    <bpmn:sequenceFlow id="Flow_1_refund" sourceRef="N0_refund" targetRef="N1_refund"/>
+    <bpmn:sequenceFlow id="Flow_2_refund" sourceRef="N1_refund" targetRef="N2_refund" name="Yes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">conditionSatisfied</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_3_refund" sourceRef="N2_refund" targetRef="N3_refund"/>
+    <bpmn:sequenceFlow id="Flow_4_refund" sourceRef="N3_refund" targetRef="N4_refund"/>
+    <bpmn:sequenceFlow id="Flow_5_refund" sourceRef="N4_refund" targetRef="N5_refund"/>
+    <bpmn:sequenceFlow id="Flow_6_refund" sourceRef="N5_refund" targetRef="End_refund"/>
+    <bpmn:sequenceFlow id="Flow_7_refund" sourceRef="N1_refund" targetRef="N5_refund" name="No"/>
+  </bpmn:process>
+  <bpmn:collaboration id="Collab_refund">
+    <bpmn:participant id="Pool_refund" name="Justin’s Hobby Depot and customer workflow" processRef="Process_refund"/>
+  </bpmn:collaboration>
+  <bpmndi:BPMNDiagram id="Diagram_refund">
+    <bpmndi:BPMNPlane id="Plane_refund" bpmnElement="Collab_refund">
+      <bpmndi:BPMNShape id="Shape_Pool_refund" bpmnElement="Pool_refund" isHorizontal="true">
+        <dc:Bounds x="30" y="85" width="1440" height="1260"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_0_refund" bpmnElement="Lane_0_refund" isHorizontal="false">
+        <dc:Bounds x="105.0" y="85" width="682.5" height="1260"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_1_refund" bpmnElement="Lane_1_refund" isHorizontal="false">
+        <dc:Bounds x="787.5" y="85" width="682.5" height="1260"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_refund" bpmnElement="Start_refund">
+        <dc:Bounds x="423.25" y="177" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="316.25" y="229" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N0_refund" bpmnElement="N0_refund">
+        <dc:Bounds x="147.5" y="291" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N1_refund" bpmnElement="N1_refund">
+        <dc:Bounds x="946.6" y="458" width="64" height="64"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1020.6" y="442" width="389.025" height="100"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N2_refund" bpmnElement="N2_refund">
+        <dc:Bounds x="147.5" y="581" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N3_refund" bpmnElement="N3_refund">
+        <dc:Bounds x="147.5" y="726" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N4_refund" bpmnElement="N4_refund">
+        <dc:Bounds x="830.0" y="871" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N5_refund" bpmnElement="N5_refund">
+        <dc:Bounds x="147.5" y="1016" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_refund" bpmnElement="End_refund">
+        <dc:Bounds x="423.25" y="1192" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="316.25" y="1244" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_0_refund" bpmnElement="Flow_0_refund">
+        <di:waypoint x="446.25" y="223"/>
+        <di:waypoint x="446.25" y="291"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_1_refund" bpmnElement="Flow_1_refund">
+        <di:waypoint x="446.25" y="399"/>
+        <di:waypoint x="446.25" y="419"/>
+        <di:waypoint x="978.6" y="419"/>
+        <di:waypoint x="978.6" y="458"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_2_refund" bpmnElement="Flow_2_refund">
+        <di:waypoint x="978.6" y="522"/>
+        <di:waypoint x="978.6" y="542"/>
+        <di:waypoint x="446.25" y="542"/>
+        <di:waypoint x="446.25" y="581"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_3_refund" bpmnElement="Flow_3_refund">
+        <di:waypoint x="446.25" y="689"/>
+        <di:waypoint x="446.25" y="726"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_4_refund" bpmnElement="Flow_4_refund">
+        <di:waypoint x="446.25" y="834"/>
+        <di:waypoint x="446.25" y="854"/>
+        <di:waypoint x="1128.75" y="854"/>
+        <di:waypoint x="1128.75" y="871"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_5_refund" bpmnElement="Flow_5_refund">
+        <di:waypoint x="1128.75" y="979"/>
+        <di:waypoint x="1128.75" y="999"/>
+        <di:waypoint x="446.25" y="999"/>
+        <di:waypoint x="446.25" y="1016"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_6_refund" bpmnElement="Flow_6_refund">
+        <di:waypoint x="446.25" y="1124"/>
+        <di:waypoint x="446.25" y="1192"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_7_refund" bpmnElement="Flow_7_refund">
+        <di:waypoint x="946.6" y="490.0"/>
+        <di:waypoint x="805.5" y="490.0"/>
+        <di:waypoint x="805.5" y="994"/>
+        <di:waypoint x="446.25" y="994"/>
+        <di:waypoint x="446.25" y="1016"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -3,4 +3,7 @@ dist/
 .env
 backend/.mysql/
 backend/generated/
+backend/uploads/
 ~$*
+.DS_Store
+*.inspect.ndjson

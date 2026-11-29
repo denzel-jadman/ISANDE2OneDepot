@@ -3,12 +3,14 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import Navbar from "../components/Navbar.jsx";
 import InventoryImport from "../components/InventoryImport.jsx";
 import InventoryNavbar from "../components/InventoryNavbar.jsx";
+import ProductPhotoPicker from "../components/ProductPhotoPicker.jsx";
+import { uploadPhoto } from "../productPhotos.js";
 import demoApi from "../api.js";
 import { inventoryApi, inventoryMode } from "../inventoryApi.js";
 import { categoryGroups } from "../constants/categories.js";
 
 const api = inventoryMode ? inventoryApi : demoApi;
-const emptyProduct = { sku: "", name: "", category: "", price: "", quantity: "", lowStockAt: "", supplierId: "" };
+const emptyProduct = { sku: "", name: "", category: "", price: "", quantity: "", lowStockAt: "", supplierId: "", photoPath: "" };
 const isLowStock = (product) => product.quantity > 0 && product.quantity <= product.lowStockAt;
 
 export default function ProductManagement() {
@@ -20,6 +22,8 @@ export default function ProductManagement() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyProduct);
   const [error, setError] = useState("");
+  const [photoFile, setPhotoFile] = useState(null);
+  const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -72,6 +76,7 @@ export default function ProductManagement() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (saving) return;
     setError("");
 
     if (!form.sku || !form.name || !form.price) {
@@ -79,6 +84,7 @@ export default function ProductManagement() {
       return;
     }
 
+    setSaving(true);
     try {
       const payload = {
         sku: form.sku,
@@ -93,6 +99,7 @@ export default function ProductManagement() {
         payload.quantity = form.quantity === "" ? 0 : Number(form.quantity);
         payload.lowStockAt = form.lowStockAt === "" ? 5 : Number(form.lowStockAt);
         payload.supplierId = form.supplierId ? Number(form.supplierId) : null;
+        payload.photoPath = photoFile ? await uploadPhoto(photoFile) : form.photoPath || null;
         if (editing) payload.version = editing.version;
       }
 
@@ -110,7 +117,9 @@ export default function ProductManagement() {
         resetForm();
         await fetchProducts();
       }
-      setError(err.response?.data?.error ?? "Something went wrong");
+      setError(err.response?.data?.error ?? err.message ?? "Could not save the product. Please try again.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -140,6 +149,7 @@ export default function ProductManagement() {
   }
 
   function editProduct(product) {
+    setPhotoFile(null);
     setEditing(product);
     setForm({
       sku: product.sku,
@@ -149,11 +159,13 @@ export default function ProductManagement() {
       quantity: product.quantity,
       lowStockAt: product.lowStockAt,
       supplierId: product.supplierId ?? "",
+      photoPath: product.photoPath ?? "",
     });
     setShowForm(true);
   }
 
   function resetForm() {
+    setPhotoFile(null);
     setForm(emptyProduct);
     setEditing(null);
     setShowForm(false);
@@ -183,7 +195,7 @@ export default function ProductManagement() {
             <p className="text-gray-400 text-sm">Add, edit, and manage inventory</p>
           </div>
           <div className="flex flex-wrap gap-2 justify-end">
-            {activeView === "products" && <button onClick={() => setShowForm(!showForm)} className="bg-amber text-gunmetal px-4 py-2 rounded-card font-semibold text-sm hover:bg-amber/80 transition-colors">{showForm ? "Cancel" : "+ Add Product"}</button>}
+            {activeView === "products" && <button disabled={saving} onClick={() => showForm ? resetForm() : setShowForm(true)} className="bg-amber text-gunmetal px-4 py-2 rounded-card font-semibold text-sm hover:bg-amber/80 transition-colors disabled:opacity-50">{showForm ? "Cancel" : "+ Add Product"}</button>}
           </div>
         </div>
 
@@ -215,6 +227,7 @@ export default function ProductManagement() {
 
         {showForm && activeView === "products" && (
           <form onSubmit={handleSubmit} className="bg-panel border border-gray-700 rounded-card p-6 mb-8 space-y-4">
+            <fieldset disabled={saving} className="min-w-0 space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label htmlFor="product-sku" className="text-xs text-gray-400 block mb-1">SKU *</label>
@@ -224,7 +237,7 @@ export default function ProductManagement() {
                   value={form.sku}
                   onChange={(e) => setForm({ ...form, sku: e.target.value })}
                   className="w-full bg-gunmetal border border-gray-700 rounded-card px-3 py-2 text-sm focus:outline-none focus:border-amber disabled:opacity-50"
-                  placeholder="e.g., AK47-GB-001"
+                  placeholder="e.g., OD-0050"
                 />
               </div>
               <div>
@@ -305,12 +318,15 @@ export default function ProductManagement() {
                 />
               </div>
             </div>
+            {inventoryMode && <ProductPhotoPicker key={editing?.id ?? "new"} file={photoFile} existingPath={form.photoPath}
+              disabled={saving} onChange={setPhotoFile} onRemove={() => { setPhotoFile(null); setForm((current) => ({ ...current, photoPath: "" })); }} />}
+            {error && <p role="alert" className="text-warning text-sm">{error}</p>}
             <div className="flex gap-3">
               <button
                 type="submit"
                 className="bg-white text-gunmetal px-4 py-2 rounded-card font-semibold text-sm hover:bg-gray-200 transition-colors"
               >
-                {editing ? "Update Product" : "Add Product"}
+                {saving ? "Saving product and photo…" : editing ? "Update Product" : "Add Product"}
               </button>
               <button
                 type="button"
@@ -320,6 +336,7 @@ export default function ProductManagement() {
                 Cancel
               </button>
             </div>
+            </fieldset>
           </form>
         )}
 
@@ -406,12 +423,14 @@ export default function ProductManagement() {
                       <td className="px-6 py-3 text-center">
                         <div className="flex justify-center gap-2">
                           <button
+                            disabled={saving}
                             onClick={() => editProduct(product)}
                             className="text-amber hover:text-amber/70 transition-colors text-xs font-semibold"
                           >
                             Edit
                           </button>
                           <button
+                            disabled={saving}
                             onClick={() => handleDelete(product.id)}
                             className="text-warning hover:text-warning/70 transition-colors text-xs font-semibold"
                           >

@@ -1,0 +1,181 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_purchase" targetNamespace="https://onedepot.example/bpmn" exporter="OneDepot documentation">
+  <bpmn:process id="Process_purchase" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_purchase">
+      <bpmn:lane id="Lane_0_purchase" name="Owner">
+        <bpmn:flowNodeRef>Start_purchase</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N0_purchase</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N1_purchase</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N3_purchase</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N4_purchase</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N5_purchase</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_1_purchase" name="OneDepot">
+        <bpmn:flowNodeRef>N2_purchase</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N6_purchase</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>N7_purchase</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_purchase</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_purchase" name="Start">
+      <bpmn:outgoing>Flow_0_purchase</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="N0_purchase" name="Review alerts and select supplier">
+      <bpmn:incoming>Flow_0_purchase</bpmn:incoming>
+      <bpmn:outgoing>Flow_1_purchase</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="N1_purchase" name="Set quantities and review estimated costs">
+      <bpmn:incoming>Flow_1_purchase</bpmn:incoming>
+      <bpmn:outgoing>Flow_2_purchase</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="N2_purchase" name="Save draft purchase order">
+      <bpmn:incoming>Flow_2_purchase</bpmn:incoming>
+      <bpmn:outgoing>Flow_3_purchase</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:manualTask id="N3_purchase" name="Send through Messenger or Viber">
+      <bpmn:incoming>Flow_3_purchase</bpmn:incoming>
+      <bpmn:outgoing>Flow_4_purchase</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:userTask id="N4_purchase" name="Mark sent after external sending">
+      <bpmn:incoming>Flow_4_purchase</bpmn:incoming>
+      <bpmn:outgoing>Flow_5_purchase</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="N5_purchase" name="Inspect delivery and record good or damaged units">
+      <bpmn:incoming>Flow_5_purchase</bpmn:incoming>
+      <bpmn:incoming>Flow_9_purchase</bpmn:incoming>
+      <bpmn:outgoing>Flow_6_purchase</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="N6_purchase" name="Post good stock and receipt history">
+      <bpmn:incoming>Flow_6_purchase</bpmn:incoming>
+      <bpmn:outgoing>Flow_7_purchase</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="N7_purchase" name="All ordered units accounted for?" default="Flow_9_purchase">
+      <bpmn:incoming>Flow_7_purchase</bpmn:incoming>
+      <bpmn:outgoing>Flow_8_purchase</bpmn:outgoing>
+      <bpmn:outgoing>Flow_9_purchase</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_purchase" name="Complete">
+      <bpmn:incoming>Flow_8_purchase</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_0_purchase" sourceRef="Start_purchase" targetRef="N0_purchase"/>
+    <bpmn:sequenceFlow id="Flow_1_purchase" sourceRef="N0_purchase" targetRef="N1_purchase"/>
+    <bpmn:sequenceFlow id="Flow_2_purchase" sourceRef="N1_purchase" targetRef="N2_purchase"/>
+    <bpmn:sequenceFlow id="Flow_3_purchase" sourceRef="N2_purchase" targetRef="N3_purchase"/>
+    <bpmn:sequenceFlow id="Flow_4_purchase" sourceRef="N3_purchase" targetRef="N4_purchase"/>
+    <bpmn:sequenceFlow id="Flow_5_purchase" sourceRef="N4_purchase" targetRef="N5_purchase"/>
+    <bpmn:sequenceFlow id="Flow_6_purchase" sourceRef="N5_purchase" targetRef="N6_purchase"/>
+    <bpmn:sequenceFlow id="Flow_7_purchase" sourceRef="N6_purchase" targetRef="N7_purchase"/>
+    <bpmn:sequenceFlow id="Flow_8_purchase" sourceRef="N7_purchase" targetRef="End_purchase" name="Yes">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">conditionSatisfied</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_9_purchase" sourceRef="N7_purchase" targetRef="N5_purchase" name="No"/>
+  </bpmn:process>
+  <bpmn:collaboration id="Collab_purchase">
+    <bpmn:participant id="Pool_purchase" name="Justin’s Hobby Depot and customer workflow" processRef="Process_purchase"/>
+  </bpmn:collaboration>
+  <bpmndi:BPMNDiagram id="Diagram_purchase">
+    <bpmndi:BPMNPlane id="Plane_purchase" bpmnElement="Collab_purchase">
+      <bpmndi:BPMNShape id="Shape_Pool_purchase" bpmnElement="Pool_purchase" isHorizontal="true">
+        <dc:Bounds x="30" y="85" width="1440" height="1550"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_0_purchase" bpmnElement="Lane_0_purchase" isHorizontal="false">
+        <dc:Bounds x="105.0" y="85" width="682.5" height="1550"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_1_purchase" bpmnElement="Lane_1_purchase" isHorizontal="false">
+        <dc:Bounds x="787.5" y="85" width="682.5" height="1550"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_purchase" bpmnElement="Start_purchase">
+        <dc:Bounds x="423.25" y="177" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="316.25" y="229" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N0_purchase" bpmnElement="N0_purchase">
+        <dc:Bounds x="147.5" y="291" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N1_purchase" bpmnElement="N1_purchase">
+        <dc:Bounds x="147.5" y="436" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N2_purchase" bpmnElement="N2_purchase">
+        <dc:Bounds x="830.0" y="581" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N3_purchase" bpmnElement="N3_purchase">
+        <dc:Bounds x="147.5" y="726" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N4_purchase" bpmnElement="N4_purchase">
+        <dc:Bounds x="147.5" y="871" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N5_purchase" bpmnElement="N5_purchase">
+        <dc:Bounds x="147.5" y="1016" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N6_purchase" bpmnElement="N6_purchase">
+        <dc:Bounds x="830.0" y="1161" width="597.5" height="108"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_N7_purchase" bpmnElement="N7_purchase">
+        <dc:Bounds x="946.6" y="1328" width="64" height="64"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1020.6" y="1312" width="389.025" height="100"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_purchase" bpmnElement="End_purchase">
+        <dc:Bounds x="1105.75" y="1482" width="46" height="46"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="998.75" y="1534" width="260" height="45"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_0_purchase" bpmnElement="Flow_0_purchase">
+        <di:waypoint x="446.25" y="223"/>
+        <di:waypoint x="446.25" y="291"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_1_purchase" bpmnElement="Flow_1_purchase">
+        <di:waypoint x="446.25" y="399"/>
+        <di:waypoint x="446.25" y="436"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_2_purchase" bpmnElement="Flow_2_purchase">
+        <di:waypoint x="446.25" y="544"/>
+        <di:waypoint x="446.25" y="564"/>
+        <di:waypoint x="1128.75" y="564"/>
+        <di:waypoint x="1128.75" y="581"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_3_purchase" bpmnElement="Flow_3_purchase">
+        <di:waypoint x="1128.75" y="689"/>
+        <di:waypoint x="1128.75" y="709"/>
+        <di:waypoint x="446.25" y="709"/>
+        <di:waypoint x="446.25" y="726"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_4_purchase" bpmnElement="Flow_4_purchase">
+        <di:waypoint x="446.25" y="834"/>
+        <di:waypoint x="446.25" y="871"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_5_purchase" bpmnElement="Flow_5_purchase">
+        <di:waypoint x="446.25" y="979"/>
+        <di:waypoint x="446.25" y="1016"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_6_purchase" bpmnElement="Flow_6_purchase">
+        <di:waypoint x="446.25" y="1124"/>
+        <di:waypoint x="446.25" y="1144"/>
+        <di:waypoint x="1128.75" y="1144"/>
+        <di:waypoint x="1128.75" y="1161"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_7_purchase" bpmnElement="Flow_7_purchase">
+        <di:waypoint x="1128.75" y="1269"/>
+        <di:waypoint x="1128.75" y="1289"/>
+        <di:waypoint x="978.6" y="1289"/>
+        <di:waypoint x="978.6" y="1328"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_8_purchase" bpmnElement="Flow_8_purchase">
+        <di:waypoint x="978.6" y="1392"/>
+        <di:waypoint x="978.6" y="1412"/>
+        <di:waypoint x="1128.75" y="1412"/>
+        <di:waypoint x="1128.75" y="1482"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_9_purchase" bpmnElement="Flow_9_purchase">
+        <di:waypoint x="946.6" y="1360.0"/>
+        <di:waypoint x="805.5" y="1360.0"/>
+        <di:waypoint x="805.5" y="994"/>
+        <di:waypoint x="446.25" y="994"/>
+        <di:waypoint x="446.25" y="1016"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

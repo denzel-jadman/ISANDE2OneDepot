@@ -1,0 +1,758 @@
+[
+  [
+    "1.0 PROJECT BACKGROUND",
+    "1"
+  ],
+  [
+    "1.1 Global ICT Trends in Retail and Inventory Management",
+    "1"
+  ],
+  [
+    "1.2 Local ICT Trends in the Philippines",
+    "1"
+  ],
+  [
+    "1.3 Industry ICT Trends in Retail and Hobby Specialty Shops",
+    "1"
+  ],
+  [
+    "1.4 Organizational Profile",
+    "1"
+  ],
+  [
+    "1.4.1 Brief History",
+    "1"
+  ],
+  [
+    "1.4.2 Business Structure",
+    "1"
+  ],
+  [
+    "1.4.3 Mission and Vision",
+    "1"
+  ],
+  [
+    "1.4.4 Products and Services",
+    "1"
+  ],
+  [
+    "1.4.5 Suppliers",
+    "1"
+  ],
+  [
+    "1.4.6 Customers",
+    "1"
+  ],
+  [
+    "1.4.7 Competitors",
+    "1"
+  ],
+  [
+    "1.5 How the Organization Copes with ICT Trends",
+    "1"
+  ],
+  [
+    "1.6 General Problem",
+    "1"
+  ],
+  [
+    "1.7 Proposed Information System Solution",
+    "1"
+  ],
+  [
+    "2.0 METHODOLOGY",
+    "2"
+  ],
+  [
+    "2.1 Application of the iterative method",
+    "2"
+  ],
+  [
+    "3.0 ORGANIZATIONAL ANALYSIS",
+    "3"
+  ],
+  [
+    "3.1 Scope and Limitations",
+    "3"
+  ],
+  [
+    "3.2 Process Description",
+    "3"
+  ],
+  [
+    "3.3 Problem Analysis",
+    "3"
+  ],
+  [
+    "3.4 Data flows and existing forms",
+    "3"
+  ],
+  [
+    "4.0 REQUIREMENTS ANALYSIS",
+    "4"
+  ],
+  [
+    "4.1 User and Functionality Modeling",
+    "4"
+  ],
+  [
+    "4.2 Project Brief",
+    "4"
+  ],
+  [
+    "4.2.1 Objectives",
+    "4"
+  ],
+  [
+    "4.2.2 Inventory and supplier purchasing",
+    "4"
+  ],
+  [
+    "4.2.3 Sales and customer orders",
+    "4"
+  ],
+  [
+    "4.2.4 Repair services and billing",
+    "4"
+  ],
+  [
+    "4.2.5 Corrections and access controls",
+    "4"
+  ],
+  [
+    "4.3 Task Analysis",
+    "4"
+  ],
+  [
+    "5.0 DESIGN",
+    "5"
+  ],
+  [
+    "5.1 Design Strategy",
+    "5"
+  ],
+  [
+    "5.2 User Interface Design",
+    "5"
+  ],
+  [
+    "5.2.1 Sign in",
+    "5"
+  ],
+  [
+    "5.2.2 Customer catalog",
+    "5"
+  ],
+  [
+    "5.2.3 Shopping cart",
+    "5"
+  ],
+  [
+    "5.2.4 Order checkout",
+    "5"
+  ],
+  [
+    "5.2.5 Owner home",
+    "5"
+  ],
+  [
+    "5.2.6 Owner products",
+    "5"
+  ],
+  [
+    "5.2.7 Add or edit product photo",
+    "5"
+  ],
+  [
+    "5.2.8 CSV product photo matching",
+    "5"
+  ],
+  [
+    "5.2.9 Staff products",
+    "5"
+  ],
+  [
+    "5.2.10 Stock alerts",
+    "5"
+  ],
+  [
+    "5.2.11 Create purchase order",
+    "5"
+  ],
+  [
+    "5.2.12 Purchase order receiving",
+    "5"
+  ],
+  [
+    "5.2.13 Walk-in sales",
+    "5"
+  ],
+  [
+    "5.2.14 Order requests",
+    "5"
+  ],
+  [
+    "5.2.15 Repair tickets",
+    "5"
+  ],
+  [
+    "5.2.16 New repair ticket",
+    "5"
+  ],
+  [
+    "5.2.17 Repair bill and payments",
+    "5"
+  ],
+  [
+    "5.2.18 Assigned repairs",
+    "5"
+  ],
+  [
+    "5.2.19 Service history",
+    "5"
+  ],
+  [
+    "5.2.20 Gunsmith payouts",
+    "5"
+  ],
+  [
+    "5.2.21 Staff accounts",
+    "5"
+  ],
+  [
+    "5.2.22 Account recovery",
+    "5"
+  ],
+  [
+    "5.2.23 Choose new password",
+    "5"
+  ],
+  [
+    "5.2.24 My orders",
+    "5"
+  ],
+  [
+    "5.2.25 My repairs",
+    "5"
+  ],
+  [
+    "5.2.26 Sales dashboard",
+    "5"
+  ],
+  [
+    "5.2.27 Printable sales summary",
+    "5"
+  ],
+  [
+    "5.3 Report Design",
+    "5"
+  ],
+  [
+    "5.3.1 Sales summary by date",
+    "5"
+  ],
+  [
+    "5.3.2 Walk-in sale summary",
+    "5"
+  ],
+  [
+    "5.3.3 Purchase order summary",
+    "5"
+  ],
+  [
+    "6.0 SYSTEM CODING",
+    "6"
+  ],
+  [
+    "6.1 Programming Language",
+    "6"
+  ],
+  [
+    "6.2 Programming Standards",
+    "6"
+  ],
+  [
+    "6.3 Special Purpose Language Tools",
+    "6"
+  ],
+  [
+    "7.0 SYSTEM IMPLEMENTATION PLAN",
+    "7"
+  ],
+  [
+    "7.1 Personnel Training",
+    "7"
+  ],
+  [
+    "7.2 System Conversion",
+    "7"
+  ],
+  [
+    "7.3 Data Conversion",
+    "7"
+  ],
+  [
+    "8.0 COST BENEFIT ANALYSIS",
+    "8"
+  ],
+  [
+    "8.1 Intangible Costs",
+    "8"
+  ],
+  [
+    "8.2 Tangible Costs",
+    "8"
+  ],
+  [
+    "8.2.1 Development and installation",
+    "8"
+  ],
+  [
+    "8.2.2 Existing and proposed operations",
+    "8"
+  ],
+  [
+    "8.3 Intangible Benefits",
+    "8"
+  ],
+  [
+    "8.4 Tangible Benefits",
+    "8"
+  ],
+  [
+    "8.5 Analysis",
+    "8"
+  ],
+  [
+    "8.5.1 Payback and return on investment",
+    "8"
+  ],
+  [
+    "8.5.2 Net present value",
+    "8"
+  ],
+  [
+    "8.5.3 Sensitivity and feasibility judgment",
+    "8"
+  ],
+  [
+    "9.0 CONCLUSION AND RECOMMENDATIONS",
+    "9"
+  ],
+  [
+    "9.1 Conclusion",
+    "9"
+  ],
+  [
+    "9.2 Recommendations",
+    "9"
+  ],
+  [
+    "Appendix A. Organizational Chart",
+    "A"
+  ],
+  [
+    "Appendix B. As Is Business Process Models",
+    "B"
+  ],
+  [
+    "Appendix C. Interview Transcripts and Certifications",
+    "C"
+  ],
+  [
+    "Appendix D. Problem Analysis Model",
+    "D"
+  ],
+  [
+    "Appendix E. To Be Business Process Models",
+    "E"
+  ],
+  [
+    "Appendix F. Role Task Diagrams",
+    "F"
+  ],
+  [
+    "Appendix G. Visual Studio Code",
+    "G"
+  ],
+  [
+    "Appendix H. Jira Kanban Board",
+    "H"
+  ],
+  [
+    "Appendix I. GitHub Repository",
+    "I"
+  ],
+  [
+    "Appendix J. Application Report Samples",
+    "J"
+  ],
+  [
+    "Appendix K. Role Based User Guide",
+    "K"
+  ],
+  [
+    "Appendix L. Specification and Acceptance Review",
+    "L"
+  ],
+  [
+    "Appendix M. Existing Sales Invoice Fields",
+    "M"
+  ],
+  [
+    "Appendix N. Supporting Operating Forms",
+    "N"
+  ],
+  [
+    "BIBLIOGRAPHY",
+    "BIB"
+  ],
+  [
+    "RESOURCE PERSONS",
+    "RP"
+  ],
+  [
+    "Table 2-1. Development activities and outputs",
+    "2"
+  ],
+  [
+    "Table 3-1. Existing process data flow and storage",
+    "3"
+  ],
+  [
+    "Table 4-1. Roles and responsibilities",
+    "4"
+  ],
+  [
+    "Table 4-2. User stories and acceptance conditions",
+    "4"
+  ],
+  [
+    "Table 6-1. Development and runtime tools",
+    "6"
+  ],
+  [
+    "Table 7-1. Proposed training plan",
+    "7"
+  ],
+  [
+    "Table 7-2. Deployment and conversion gates",
+    "7"
+  ],
+  [
+    "Table 7-3. Conversion checks",
+    "7"
+  ],
+  [
+    "Table 8-1. Development and installation costs",
+    "8"
+  ],
+  [
+    "Table 8-2. Monthly operating cost comparison",
+    "8"
+  ],
+  [
+    "Table 8-3. Annual incremental planning benefits",
+    "8"
+  ],
+  [
+    "Table 8-4. Discounted incremental benefit planning model",
+    "8"
+  ],
+  [
+    "Table 8-5. Sensitivity of the financial conclusion",
+    "8"
+  ],
+  [
+    "Table L-1. Documentation coverage and acceptance evidence",
+    "L"
+  ],
+  [
+    "Table M-1. Fields on the existing invoice",
+    "M"
+  ],
+  [
+    "Figure 5-1. Interface mood board",
+    "5"
+  ],
+  [
+    "Figure 5-2. Sign in",
+    "5"
+  ],
+  [
+    "Figure 5-3. Customer catalog",
+    "5"
+  ],
+  [
+    "Figure 5-4. Shopping cart",
+    "5"
+  ],
+  [
+    "Figure 5-5. Order checkout",
+    "5"
+  ],
+  [
+    "Figure 5-6. Owner home",
+    "5"
+  ],
+  [
+    "Figure 5-7. Owner products",
+    "5"
+  ],
+  [
+    "Figure 5-8. Add or edit product photo",
+    "5"
+  ],
+  [
+    "Figure 5-9. CSV product photo matching",
+    "5"
+  ],
+  [
+    "Figure 5-10. Staff products",
+    "5"
+  ],
+  [
+    "Figure 5-11. Stock alerts",
+    "5"
+  ],
+  [
+    "Figure 5-12. Create purchase order",
+    "5"
+  ],
+  [
+    "Figure 5-13. Purchase order receiving",
+    "5"
+  ],
+  [
+    "Figure 5-14. Walk-in sales",
+    "5"
+  ],
+  [
+    "Figure 5-15. Order requests",
+    "5"
+  ],
+  [
+    "Figure 5-16. Repair tickets",
+    "5"
+  ],
+  [
+    "Figure 5-17. New repair ticket",
+    "5"
+  ],
+  [
+    "Figure 5-18. Repair bill and payments",
+    "5"
+  ],
+  [
+    "Figure 5-19. Assigned repairs",
+    "5"
+  ],
+  [
+    "Figure 5-20. Service history",
+    "5"
+  ],
+  [
+    "Figure 5-21. Gunsmith payouts",
+    "5"
+  ],
+  [
+    "Figure 5-22. Staff accounts",
+    "5"
+  ],
+  [
+    "Figure 5-23. Account recovery",
+    "5"
+  ],
+  [
+    "Figure 5-24. Choose new password",
+    "5"
+  ],
+  [
+    "Figure 5-25. My orders",
+    "5"
+  ],
+  [
+    "Figure 5-26. My repairs",
+    "5"
+  ],
+  [
+    "Figure 5-27. Sales dashboard",
+    "5"
+  ],
+  [
+    "Figure 5-28. Printable sales summary",
+    "5"
+  ],
+  [
+    "Figure E-1. Catalog product and photo maintenance",
+    "E"
+  ],
+  [
+    "Figure E-2. Opening inventory CSV and photo import",
+    "E"
+  ],
+  [
+    "Figure E-3. Walk in merchandise sale",
+    "E"
+  ],
+  [
+    "Figure E-4. Supplier order and partial receiving",
+    "E"
+  ],
+  [
+    "Figure E-5. Customer order and Maxim delivery",
+    "E"
+  ],
+  [
+    "Figure E-6. Repair intake and build deposit",
+    "E"
+  ],
+  [
+    "Figure E-7. Assigned work and shop parts",
+    "E"
+  ],
+  [
+    "Figure E-8. Final billing payment and release",
+    "E"
+  ],
+  [
+    "Figure E-9. Gunsmith compensation settlement",
+    "E"
+  ],
+  [
+    "Figure E-10. Excess deposit resolution",
+    "E"
+  ],
+  [
+    "Figure F-1. Owner tasks",
+    "F"
+  ],
+  [
+    "Figure F-2. Sales staff tasks",
+    "F"
+  ],
+  [
+    "Figure F-3. Gunsmith tasks",
+    "F"
+  ],
+  [
+    "Figure F-4. Customer tasks",
+    "F"
+  ],
+  [
+    "Figure J-1. Daily sales report",
+    "J"
+  ],
+  [
+    "Figure J-2. Walk in sales summary",
+    "J"
+  ],
+  [
+    "Figure J-3. Supplier purchase order",
+    "J"
+  ],
+  [
+    "Figure M-1. Existing invoice fields reconstructed from the supplied photograph",
+    "M"
+  ],
+  [
+    "Figure N-1. Repair intake fallback form",
+    "N"
+  ],
+  [
+    "Figure N-2. Supplier receiving fallback form",
+    "N"
+  ],
+  [
+    "Figure N-3. Repair payment and release fallback form",
+    "N"
+  ],
+  [
+    "Figure 1-1. Organizational Chart",
+    "1"
+  ],
+  [
+    "Figure 1-2. Ishikawa Diagram",
+    "1"
+  ],
+  [
+    "Figure 2-1. Kanban Agile Methodology Process Flow",
+    "2"
+  ],
+  [
+    "Figure 3-1. Sales/Customer Checkout (As-Is BPMN Diagram)",
+    "3"
+  ],
+  [
+    "Figure 3-2. Inventory Management (As-Is BPMN Diagram)",
+    "3"
+  ],
+  [
+    "Figure 3-3. Supplier Ordering (As-Is BPMN Diagram)",
+    "3"
+  ],
+  [
+    "Figure 3-4. Online Orders through Facebook/Messenger (As-Is BPMN Diagram)",
+    "3"
+  ],
+  [
+    "Figure 3-5. Repairs & Maintenance (As-Is BPMN Diagram)",
+    "3"
+  ],
+  [
+    "Appendix A. Organizational Chart",
+    "A"
+  ],
+  [
+    "Appendix B. As Is Business Process Models",
+    "B"
+  ],
+  [
+    "Appendix C. Interview Transcripts and Certifications",
+    "C"
+  ],
+  [
+    "Appendix D. Problem Analysis Model",
+    "D"
+  ],
+  [
+    "Appendix E. To Be Business Process Models",
+    "E"
+  ],
+  [
+    "Appendix F. Role Task Diagrams",
+    "F"
+  ],
+  [
+    "Appendix G. Visual Studio Code",
+    "G"
+  ],
+  [
+    "Appendix H. Jira Kanban Board",
+    "H"
+  ],
+  [
+    "Appendix I. GitHub Repository",
+    "I"
+  ],
+  [
+    "Appendix J. Application Report Samples",
+    "J"
+  ],
+  [
+    "Appendix K. Role Based User Guide",
+    "K"
+  ],
+  [
+    "Appendix L. Specification and Acceptance Review",
+    "L"
+  ],
+  [
+    "Appendix M. Existing Sales Invoice Fields",
+    "M"
+  ],
+  [
+    "Appendix N. Supporting Operating Forms",
+    "N"
+  ]
+]

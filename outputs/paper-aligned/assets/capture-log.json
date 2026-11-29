@@ -1,0 +1,137 @@
+[
+  {
+    "name": "login",
+    "path": "/login",
+    "errors": []
+  },
+  {
+    "name": "shop",
+    "path": "/",
+    "errors": []
+  },
+  {
+    "name": "cart",
+    "path": "/cart",
+    "errors": []
+  },
+  {
+    "name": "checkout",
+    "path": "/cart?checkout=1",
+    "errors": []
+  },
+  {
+    "name": "owner-home",
+    "path": "/",
+    "errors": []
+  },
+  {
+    "name": "products",
+    "path": "/products",
+    "errors": []
+  },
+  {
+    "name": "staff-products",
+    "path": "/products",
+    "errors": []
+  },
+  {
+    "name": "stock-alerts",
+    "path": "/stock-alerts",
+    "errors": []
+  },
+  {
+    "name": "purchase-order",
+    "path": "/restocking",
+    "errors": []
+  },
+  {
+    "name": "receiving",
+    "path": "/restocking",
+    "errors": []
+  },
+  {
+    "name": "walk-in-sale",
+    "path": "/walk-in-sales",
+    "errors": []
+  },
+  {
+    "name": "order-requests",
+    "path": "/order-requests",
+    "errors": []
+  },
+  {
+    "name": "repair-queue",
+    "path": "/repair-tickets",
+    "errors": []
+  },
+  {
+    "name": "repair-intake",
+    "path": "/repair-tickets",
+    "errors": []
+  },
+  {
+    "name": "repair-bill",
+    "path": "/repair-tickets",
+    "errors": []
+  },
+  {
+    "name": "gunsmith",
+    "path": "/assigned-repairs",
+    "errors": []
+  },
+  {
+    "name": "service-history",
+    "path": "/service-history?customer=11",
+    "errors": []
+  },
+  {
+    "name": "payouts",
+    "path": "/gunsmith-payouts",
+    "errors": []
+  },
+  {
+    "name": "staff-accounts",
+    "path": "/staff-accounts",
+    "errors": []
+  },
+  {
+    "name": "recovery",
+    "path": "/account-recovery",
+    "errors": []
+  },
+  {
+    "name": "reset-password",
+    "path": "/reset-password#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "errors": []
+  },
+  {
+    "name": "my-orders",
+    "path": "/orders",
+    "errors": []
+  },
+  {
+    "name": "my-repairs",
+    "path": "/my-repairs",
+    "errors": []
+  },
+  {
+    "name": "sales-dashboard",
+    "path": "/reports",
+    "errors": []
+  },
+  {
+    "name": "sale-summary",
+    "path": "/walk-in-sales",
+    "errors": []
+  },
+  {
+    "name": "product-form",
+    "path": "/products",
+    "errors": []
+  },
+  {
+    "name": "product-import",
+    "path": "/products",
+    "errors": []
+  }
+]
